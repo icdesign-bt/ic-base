@@ -71,37 +71,42 @@
 
 /* ── Ambient background (design-crm) ─────────────────────────────── */
 
-[data-skin='glass'] body {
-  position: relative;
-  background: #eef2ff;
-  color: var(--app-text);
-}
-
-[data-skin='glass'][data-theme='dark'] body {
-  background: #100f12;
-}
-
-[data-skin='glass'] body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -2;
-  pointer-events: none;
-  background:
+/* data-skin на <html> → селектор html[data-skin=…], не [data-skin] html */
+html[data-skin='glass'] {
+  background-color: #eef2ff;
+  background-image:
     radial-gradient(ellipse 70% 55% at 8% 15%, rgba(124, 58, 237, 0.32), transparent 70%),
     radial-gradient(ellipse 65% 50% at 92% 85%, rgba(59, 130, 246, 0.28), transparent 70%),
     radial-gradient(ellipse 50% 40% at 55% 45%, rgba(236, 72, 153, 0.14), transparent 70%),
     linear-gradient(145deg, #eef2ff 0%, #f5f3ff 35%, #fdf4ff 65%, #eff6ff 100%);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  background-size: cover;
+  /* на весь экран iPhone, в т.ч. под chrome Safari */
+  min-height: 100%;
+  min-height: 100dvh;
+  min-height: -webkit-fill-available;
 }
 
-[data-skin='glass'][data-theme='dark'] body::before {
-  background:
+html[data-skin='glass'][data-theme='dark'] {
+  background-color: #100f12;
+  background-image:
     radial-gradient(ellipse 70% 55% at 8% 15%, rgba(124, 58, 237, 0.22), transparent 70%),
     radial-gradient(ellipse 65% 50% at 92% 85%, rgba(59, 130, 246, 0.18), transparent 70%),
     radial-gradient(ellipse 50% 40% at 55% 45%, rgba(236, 72, 153, 0.1), transparent 70%),
     linear-gradient(145deg, #100f12 0%, #19141e 40%, #100f12 100%);
 }
 
+[data-skin='glass'] body {
+  position: relative;
+  background: transparent;
+  color: var(--app-text);
+  min-height: 100%;
+  min-height: 100dvh;
+  min-height: -webkit-fill-available;
+}
+
+/* лёгкий блик поверх градиента html */
 [data-skin='glass'] body::after {
   content: '';
   position: fixed;

@@ -47,14 +47,15 @@ export type KbNotification =
   | KbNotificationFileComment
   | KbNotificationMeetingMention;
 
-/** Моки уведомлений по избранным файлам/папкам. */
+/** Моки уведомлений по избранным файлам/папкам.
+ *  href ведёт в реальную папку корпуса; для файлов — с ?doc= для превью. */
 export const MOCK_NOTIFICATIONS: KbNotification[] = [
   {
     id: 'notif-fav-file-roadmap',
     kind: 'favorite_file_updated',
     title: 'Обновлён файл из избранного',
     documentId: 'doc-po-roadmap',
-    href: '/favorites',
+    href: '/folder/fld-po-roadmaps?doc=doc-po-roadmap',
     createdAt: '2026-11-06T13:40:00+03:00',
     defaultUnread: true,
   },
@@ -76,7 +77,7 @@ export const MOCK_NOTIFICATIONS: KbNotification[] = [
     authorId: 'pers-maria',
     comment:
       'Актуализировать площадку до пятницы и прислать обновлённый бриф в оргкомитет. Нужно согласовать с продуктовым офисом и зафиксировать ответственного.',
-    href: '/favorites',
+    href: '/folder/fld-ic-program?doc=doc-ic-brief',
     createdAt: '2026-11-05T18:20:00+03:00',
     defaultUnread: false,
   },
@@ -91,7 +92,7 @@ export const MOCK_NOTIFICATIONS: KbNotification[] = [
     taskContext: 'Сборка образа БЗ 2.0 к пре-скринингу',
     summary:
       'Договорились собирать кликабельный образ Базы знаний 2.0 на моках к пре-скринингу: поиск, чат, встречи и ACL.',
-    href: '/meeting/mtg-standup-1104',
+    href: '/folder/fld-meetings-standups?doc=doc-meet-standup-card',
     createdAt: '2026-11-04T10:30:00+03:00',
     defaultUnread: false,
   },

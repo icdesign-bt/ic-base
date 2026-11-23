@@ -1,6 +1,8 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Icon, IconButton, Input, TextArea } from 'ic-kit';
+import { CreateFolderModal } from '@/components/docs/CreateFolderModal';
+import { UploadWizard } from '@/components/docs/UploadWizard';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useSpeechToText } from '@/hooks/useSpeechToText';
 import { matchAssistantEntry } from '@/scenarios/assistantFlows';
@@ -21,11 +23,16 @@ type Props = {
 /** Поиск + «Загрузить файл» / «Создать раздел» (только лендинг). */
 export function KbSearchBar({ className }: Props) {
   const navigate = useNavigate();
-  const { setSearchQuery, pushSearchHistory, recentAssistantChats } = useApp();
+  const { setSearchQuery, pushSearchHistory, recentAssistantChats, bumpCorpus } = useApp();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const mobile = useMediaQuery('(max-width: 599px)');
+
+  /** Корень shared → в крошках мастера: «Общие файлы и папки». */
+  const uploadFolderId = 'fld-root';
 
   const placeholder = useMemo(() => {
     const sample = POPULAR[Math.floor(Math.random() * POPULAR.length)] ?? POPULAR[0];
@@ -194,7 +201,7 @@ export function KbSearchBar({ className }: Props) {
           color="neutral"
           variant="text"
           startIcon={<Icon path="System Devices/UploadSimple" size={18} weight="regular" />}
-          onClick={() => window.alert('Мок: загрузка файла — в следующем контуре')}
+          onClick={() => setWizardOpen(true)}
         >
           Загрузить файл
         </Button>
@@ -203,11 +210,30 @@ export function KbSearchBar({ className }: Props) {
           color="neutral"
           variant="text"
           startIcon={<Icon path="Office & Editing/FolderSimple" size={18} weight="regular" />}
-          onClick={() => window.alert('Мок: создать раздел — в следующем контуре')}
+          onClick={() => setCreateOpen(true)}
         >
           Создать раздел
         </Button>
       </div>
+
+      <UploadWizard
+        folderId={uploadFolderId}
+        open={wizardOpen}
+        onClose={() => setWizardOpen(false)}
+        onImported={(destinationFolderId) => {
+          bumpCorpus();
+          setWizardOpen(false);
+          navigate(`/folder/${destinationFolderId}`);
+        }}
+      />
+
+      <CreateFolderModal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        mode="section"
+        defaultParentId="fld-root"
+        onCreated={(id) => navigate(`/folder/${id}`)}
+      />
     </div>
   );
 }

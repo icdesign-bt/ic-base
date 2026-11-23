@@ -28,7 +28,11 @@ export function setThemeMode(mode: ThemeMode): void {
 }
 
 export function applyThemeMode(mode: ThemeMode): void {
-  document.documentElement.dataset.theme = resolveThemeMode(mode);
+  const resolved = resolveThemeMode(mode);
+  document.documentElement.dataset.theme = resolved;
+  const themeColor = resolved === 'dark' ? '#100f12' : '#eef2ff';
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', themeColor);
 }
 
 export function initAppearance(): void {

@@ -1,6 +1,7 @@
 import { canView } from '@/lib/acl';
-import { DOCUMENTS } from '@/mocks/documents';
-import { FOLDERS } from '@/mocks/folders';
+import { getCorpusOverlay } from '@/lib/corpusOverlay';
+import { formatSizeFromKb } from '@/lib/format';
+import { DOCUMENTS as BASE_DOCUMENTS, FOLDERS as BASE_FOLDERS } from '@/mocks/corpusData';
 import { FREQUENT_ITEMS, type FrequentItem } from '@/mocks/frequent';
 import { getLastMeeting, MEETINGS } from '@/mocks/meetings';
 import { RECENT_DOCUMENTS, RECENT_QUERIES } from '@/mocks/recent';
@@ -16,6 +17,24 @@ import type {
   SearchHit,
   SearchResult,
 } from '@/types/knowledge';
+
+function allFolders(): Folder[] {
+  const overlay = getCorpusOverlay();
+  const removed = new Set(overlay.removedFolderIds);
+  const overrides = new Map(overlay.folders.map((f) => [f.id, f]));
+  const baseIds = new Set(BASE_FOLDERS.map((f) => f.id));
+  const mergedBase = BASE_FOLDERS.map((f) => overrides.get(f.id) ?? f).filter(
+    (f) => !removed.has(f.id),
+  );
+  const created = overlay.folders.filter((f) => !baseIds.has(f.id) && !removed.has(f.id));
+  return [...mergedBase, ...created];
+}
+
+function allDocuments(): Document[] {
+  const overlay = getCorpusOverlay();
+  const removed = new Set(overlay.removedDocIds);
+  return [...BASE_DOCUMENTS, ...overlay.documents].filter((d) => !removed.has(d.id));
+}
 
 const FOLDER_SCOPE_TITLES: Record<FolderScope, string> = {
   management: 'Папки управлений',
@@ -80,7 +99,7 @@ export function documentsFromMixed(items: FrequentEntry[]): Document[] {
 }
 
 export function getFolder(id: string): Folder | undefined {
-  return FOLDERS.find((f) => f.id === id);
+  return allFolders().find((f) => f.id === id);
 }
 
 /** Папка текущего пользователя (мок «ваши файлы и папки»). */
@@ -104,17 +123,17 @@ export function folderCreateActionLabel(folder: Folder): string {
 }
 
 export function getDocument(id: string): Document | undefined {
-  return DOCUMENTS.find((d) => d.id === id);
+  return allDocuments().find((d) => d.id === id);
 }
 
 export function listDocumentsForRole(role: RoleId): Document[] {
-  return DOCUMENTS.filter(
+  return allDocuments().filter(
     (d) => canView(d.acl, role) && canView(getFolder(d.folderId)?.acl ?? [], role),
   );
 }
 
 export function listFoldersForRole(role: RoleId): Folder[] {
-  return FOLDERS.filter((f) => canView(f.acl, role));
+  return allFolders().filter((f) => canView(f.acl, role));
 }
 
 /** Папки верхнего уровня в сайдбаре. */
@@ -177,9 +196,10 @@ export function recentQueries(): RecentQuery[] {
 export function descendantFolderIds(rootId: string): string[] {
   const ids = [rootId];
   const queue = [rootId];
+  const folders = allFolders();
   while (queue.length) {
     const id = queue.shift()!;
-    for (const f of FOLDERS) {
+    for (const f of folders) {
       if (f.parentId === id) {
         ids.push(f.id);
         queue.push(f.id);
@@ -197,15 +217,16 @@ function folderStats(folderId: string, role: RoleId): FolderStats | null {
   const treeIds = new Set(descendantFolderIds(folderId));
   const docs = listDocumentsForRole(role).filter((d) => treeIds.has(d.folderId));
   const totalKb = docs.reduce((sum, d) => {
+    if (typeof d.sizeBytes === 'number' && Number.isFinite(d.sizeBytes)) {
+      return sum + d.sizeBytes / 1024;
+    }
     const n = Number.parseFloat(d.sizeLabel.replace(',', '.').replace(/[^\d.]/g, ''));
     if (Number.isNaN(n)) return sum;
+    if (/гб/i.test(d.sizeLabel)) return sum + n * 1024 * 1024;
     if (/мб/i.test(d.sizeLabel)) return sum + n * 1024;
     return sum + n;
   }, 0);
-  const sizeLabel =
-    totalKb >= 1024
-      ? `${(totalKb / 1024).toFixed(1).replace('.0', '')} МБ`
-      : `${Math.round(totalKb)} КБ`;
+  const sizeLabel = formatSizeFromKb(totalKb);
   return { ...folder, fileCount: docs.length, folderCount, sizeLabel };
 }
 
@@ -366,6 +387,6 @@ export function corpusStats(role: RoleId) {
     recentDocs: recentDocumentsForRole(role).length,
     recentQueries: recentQueries().length,
     mentions: mentionsForRole(role).length,
-    hiddenDocs: DOCUMENTS.length - listDocumentsForRole(role).length,
+    hiddenDocs: allDocuments().length - listDocumentsForRole(role).length,
   };
 }

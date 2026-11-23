@@ -1,4 +1,5 @@
-import { Text } from 'ic-kit';
+import type { ChangeEvent, MouseEvent } from 'react';
+import { Checkbox, Text } from 'ic-kit';
 import { FavoriteStar } from '@/components/docs/FavoriteStar';
 import { FileTypeGlyph } from '@/components/docs/FileTypeGlyph';
 import { filePreviewSrc } from '@/lib/filePreview';
@@ -14,51 +15,87 @@ type Props = {
   size?: DocumentTileSize;
   /** Соседние файлы текущей выдачи / страницы для листания в превью. */
   previewQueue?: Document[];
+  selectable?: boolean;
+  selected?: boolean;
+  onToggleSelect?: (id: string, event: MouseEvent | ChangeEvent) => void;
 };
 
-export function DocumentTile({ doc, size = 'lg', previewQueue }: Props) {
+export function DocumentTile({
+  doc,
+  size = 'lg',
+  previewQueue,
+  selectable,
+  selected,
+  onToggleSelect,
+}: Props) {
   const { openPreview, isDocFavorite, toggleDocFavorite } = useApp();
   const fav = isDocFavorite(doc.id);
   const compact = size !== 'lg';
 
+  const open = (e: MouseEvent) => {
+    if (selectable && (e.metaKey || e.ctrlKey || e.shiftKey)) {
+      onToggleSelect?.(doc.id, e);
+      return;
+    }
+    openPreview(doc, previewQueue);
+  };
+
   return (
-    <button
-      type="button"
-      className={`kb-file-preview-card kb-file-preview-card--${size}${fav ? ' is-favorite' : ''}`}
-      onClick={() => openPreview(doc, previewQueue)}
-    >
-      <span className="kb-file-preview-card__media" aria-hidden>
-        <img
-          className="kb-file-preview-card__img"
-          src={filePreviewSrc(doc.fileType)}
-          alt=""
-          loading="lazy"
+    <div className={`kb-file-tile-wrap${selected ? ' is-selected' : ''}`}>
+      <div
+        className={`kb-file-preview-card kb-file-preview-card--${size}${fav ? ' is-favorite' : ''}${selected ? ' is-selected' : ''}`}
+      >
+        <button type="button" className="kb-file-preview-card__open" onClick={open}>
+          <span className="kb-file-preview-card__media" aria-hidden>
+            <img
+              className="kb-file-preview-card__img"
+              src={filePreviewSrc(doc.fileType)}
+              alt=""
+              loading="lazy"
+            />
+          </span>
+        </button>
+        <div className="kb-file-preview-card__body">
+          {selectable ? (
+            <span
+              className="kb-select-check kb-select-check--tile"
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => e.stopPropagation()}
+            >
+              <Checkbox
+                size="sm"
+                checked={Boolean(selected)}
+                onChange={(e) => onToggleSelect?.(doc.id, e)}
+                aria-label={`Выбрать ${doc.title}`}
+              />
+            </span>
+          ) : null}
+          <button type="button" className="kb-file-preview-card__meta" onClick={open}>
+            <FileTypeGlyph
+              fileType={doc.fileType}
+              className={compact ? 'kb-file-glyph--sm' : undefined}
+            />
+            <span className="kb-file-card__text">
+              <Text
+                as="span"
+                variant={compact ? 'body-sm' : 'label-md-bold'}
+                className="kb-file-card__title"
+                title={doc.title}
+              >
+                {doc.title}
+              </Text>
+              <Text as="span" variant="body-sm" color="secondary" className="kb-file-card__meta">
+                {formatDocDate(doc.updatedAt)}
+              </Text>
+            </span>
+          </button>
+        </div>
+        <FavoriteStar
+          active={fav}
+          label={fav ? 'Убрать из избранного' : 'Добавить в избранное'}
+          onToggle={() => toggleDocFavorite(doc.id)}
         />
-      </span>
-      <span className="kb-file-preview-card__body">
-        <FileTypeGlyph
-          fileType={doc.fileType}
-          className={compact ? 'kb-file-glyph--sm' : undefined}
-        />
-        <span className="kb-file-card__text">
-          <Text
-            as="span"
-            variant={compact ? 'body-sm' : 'label-md-bold'}
-            className="kb-file-card__title"
-            title={doc.title}
-          >
-            {doc.title}
-          </Text>
-          <Text as="span" variant="body-sm" color="secondary" className="kb-file-card__meta">
-            {formatDocDate(doc.updatedAt)}
-          </Text>
-        </span>
-      </span>
-      <FavoriteStar
-        active={fav}
-        label={fav ? 'Убрать из избранного' : 'Добавить в избранное'}
-        onToggle={() => toggleDocFavorite(doc.id)}
-      />
-    </button>
+      </div>
+    </div>
   );
 }

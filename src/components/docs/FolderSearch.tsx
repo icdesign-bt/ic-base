@@ -26,7 +26,7 @@ export function FolderSearch({ folderId }: Props) {
         className="kb-folder-toolbar__icon-btn"
         aria-label="Поиск"
         size="md"
-        color="neutral"
+        color="primary"
         variant="outlined"
         icon={<Icon path="System Devices/MagnifyingGlass" size={18} weight="regular" />}
         onClick={openSearch}
@@ -38,7 +38,7 @@ export function FolderSearch({ folderId }: Props) {
     <Button
       className="kb-folder-toolbar__btn"
       size="md"
-      color="neutral"
+      color="primary"
       variant="outlined"
       startIcon={<Icon path="System Devices/MagnifyingGlass" size={18} weight="regular" />}
       onClick={openSearch}

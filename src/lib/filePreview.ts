@@ -22,6 +22,8 @@ export function filePreviewSrc(kind: FileType): string {
       return publicAsset('previews/preview-md.jpg');
     case 'image':
       return publicAsset('previews/preview-image.jpg');
+    case 'zip':
+      return publicAsset('file-icons/zip.svg');
     case 'docx':
     default:
       return publicAsset('previews/preview-docx.jpg');

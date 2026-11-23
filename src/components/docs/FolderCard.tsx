@@ -19,23 +19,25 @@ export function FolderCard({ folder }: Props) {
     : `${counts} · ${folder.sizeLabel}`;
 
   return (
-    <Link to={`/folder/${folder.id}`} className={`kb-folder-card${fav ? ' is-favorite' : ''}`}>
-      <div className="kb-folder-card__top">
-        <span className="kb-folder-card__icon" aria-hidden>
-          <img src={folderIconSrc(folder.id)} alt="" width={28} height={28} draggable={false} />
-        </span>
-        <FavoriteStar
-          active={fav}
-          label={fav ? 'Убрать из избранного' : 'Добавить в избранное'}
-          onToggle={() => toggleFolderFavorite(folder.id)}
-        />
-      </div>
-      <Text as="span" variant="label-md-bold" className="kb-folder-card__title">
-        {folder.name}
-      </Text>
-      <Text as="span" variant="body-sm" color="secondary">
-        {meta}
-      </Text>
-    </Link>
+    <div className="kb-folder-card-wrap">
+      <Link to={`/folder/${folder.id}`} className={`kb-folder-card${fav ? ' is-favorite' : ''}`}>
+        <div className="kb-folder-card__top">
+          <span className="kb-folder-card__icon" aria-hidden>
+            <img src={folderIconSrc(folder.id)} alt="" width={28} height={28} draggable={false} />
+          </span>
+          <FavoriteStar
+            active={fav}
+            label={fav ? 'Убрать из избранного' : 'Добавить в избранное'}
+            onToggle={() => toggleFolderFavorite(folder.id)}
+          />
+        </div>
+        <Text as="span" variant="label-md-bold" className="kb-folder-card__title">
+          {folder.name}
+        </Text>
+        <Text as="span" variant="body-sm" color="secondary" className="kb-folder-card__meta">
+          {meta}
+        </Text>
+      </Link>
+    </div>
   );
 }

@@ -5,7 +5,6 @@ import { DocumentFileCard } from '@/components/docs/DocumentFileCard';
 import { FolderCard } from '@/components/docs/FolderCard';
 import { MixedItemsRow } from '@/components/home/MixedItemsRow';
 import {
-  frequentItemsForRole,
   recentDocumentsForRole,
   recentFoldersForRole,
   uploadedItemsForRole,
@@ -13,10 +12,6 @@ import {
 import { useApp } from '@/state/AppContext';
 
 const META: Record<string, { title: string; description: string }> = {
-  frequent: {
-    title: 'Часто используемые',
-    description: 'Файлы и папки, к которым вы обращаетесь чаще всего',
-  },
   'recent-folders': {
     title: 'Недавние папки',
     description: 'Папки, с которыми вы недавно работали',
@@ -36,7 +31,6 @@ export function LibrarySectionPage() {
   const { role } = useApp();
   const meta = META[section];
 
-  const frequent = useMemo(() => frequentItemsForRole(role), [role]);
   const recentFolders = useMemo(() => recentFoldersForRole(role), [role]);
   const recentFiles = useMemo(() => recentDocumentsForRole(role), [role]);
   const uploaded = useMemo(() => uploadedItemsForRole(role), [role]);
@@ -53,13 +47,6 @@ export function LibrarySectionPage() {
       <Text as="p" variant="body-md" color="secondary">
         {meta.description}
       </Text>
-
-      {section === 'frequent' &&
-        (frequent.length === 0 ? (
-          <EmptyState title="Пока пусто" description="Часто используемые появятся после работы с файлами." />
-        ) : (
-          <MixedItemsRow items={frequent} wrap />
-        ))}
 
       {section === 'recent-folders' &&
         (recentFolders.length === 0 ? (

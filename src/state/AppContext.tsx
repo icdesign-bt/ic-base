@@ -65,6 +65,10 @@ type AppContextValue = {
   isFolderFavorite: (id: string) => boolean;
   toggleDocFavorite: (id: string) => void;
   toggleFolderFavorite: (id: string) => void;
+  /** Инкремент после импорта/удаления — чтобы страницы перечитали corpus overlay. */
+  corpusRevision: number;
+  bumpCorpus: () => void;
+  showToast: (message: string) => void;
 };
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -95,6 +99,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [favoriteFolderIds, setFavoriteFolderIds] = useState<string[]>(() =>
     readIds(FAV_FOLDERS_KEY),
   );
+  const [corpusRevision, setCorpusRevision] = useState(0);
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<number | null>(null);
+
+  const bumpCorpus = useCallback(() => {
+    setCorpusRevision((n) => n + 1);
+  }, []);
+
+  const showToast = useCallback((message: string) => {
+    setToast(message);
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 3200);
+  }, []);
 
   const previewQueueRef = useRef(previewQueue);
   previewQueueRef.current = previewQueue;
@@ -212,6 +229,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       isFolderFavorite,
       toggleDocFavorite,
       toggleFolderFavorite,
+      corpusRevision,
+      bumpCorpus,
+      showToast,
     }),
     [
       role,
@@ -235,10 +255,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
       isFolderFavorite,
       toggleDocFavorite,
       toggleFolderFavorite,
+      corpusRevision,
+      bumpCorpus,
+      showToast,
     ],
   );
 
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+  return (
+    <AppContext.Provider value={value}>
+      {children}
+      {toast ? (
+        <div className="kb-toast" role="status" aria-live="polite">
+          {toast}
+        </div>
+      ) : null}
+    </AppContext.Provider>
+  );
 }
 
 export function useApp(): AppContextValue {

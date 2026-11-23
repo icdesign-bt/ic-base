@@ -1,3 +1,22 @@
+/** Размер из КБ: >500 МБ → ГБ, иначе МБ/КБ. */
+export function formatSizeFromKb(totalKb: number): string {
+  if (!Number.isFinite(totalKb) || totalKb <= 0) return '0 КБ';
+  const mb = totalKb / 1024;
+  if (mb > 500) {
+    const gb = mb / 1024;
+    return `${gb.toFixed(1).replace('.', ',')} ГБ`;
+  }
+  if (totalKb >= 1024) {
+    return `${mb.toFixed(1).replace('.0', '').replace('.', ',')} МБ`;
+  }
+  return `${Math.round(totalKb)} КБ`;
+}
+
+/** Байты → подпись с порогом 500 МБ → ГБ. */
+export function formatSizeFromBytes(bytes: number): string {
+  return formatSizeFromKb(bytes / 1024);
+}
+
 export function formatMeetingWhen(isoStart: string, isoEnd: string): string {
   const start = new Date(isoStart);
   const end = new Date(isoEnd);

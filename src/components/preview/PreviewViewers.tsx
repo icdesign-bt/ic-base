@@ -1,6 +1,13 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, IconButton, Text } from 'ic-kit';
+import { FileTypeGlyph } from '@/components/docs/FileTypeGlyph';
 import { filePreviewSrc, pptxSlidePreviewSrc } from '@/lib/filePreview';
+import {
+  countArchiveFolders,
+  flattenArchiveFiles,
+  resolveArchivePreset,
+  type ArchiveTreeNode,
+} from '@/mocks/archiveImport';
 import type { Document } from '@/types/knowledge';
 
 type Props = { doc: Document };
@@ -347,6 +354,128 @@ export function ImageViewer({ doc }: Props) {
   );
 }
 
+function ZipTreeRows({
+  nodes,
+  expanded,
+  onToggle,
+  depth = 0,
+}: {
+  nodes: ArchiveTreeNode[];
+  expanded: Set<string>;
+  onToggle: (id: string) => void;
+  depth?: number;
+}) {
+  return (
+    <ul className="kb-zip-tree" style={{ ['--depth' as string]: depth }}>
+      {nodes.map((node) => {
+        const isFolder = node.kind === 'folder';
+        const open = isFolder && expanded.has(node.id);
+        return (
+          <li key={node.id} className="kb-zip-tree__item">
+            <div
+              className={`kb-zip-tree__row${isFolder ? ' is-folder' : ''}${open ? ' is-open' : ''}`}
+              style={{ paddingLeft: 8 + depth * 16 }}
+            >
+              {isFolder ? (
+                <button
+                  type="button"
+                  className="kb-zip-tree__twist"
+                  aria-expanded={open}
+                  aria-label={open ? 'Свернуть' : 'Развернуть'}
+                  onClick={() => onToggle(node.id)}
+                >
+                  <Icon
+                    path={
+                      open
+                        ? 'Arrows & Directions/CaretDown'
+                        : 'Arrows & Directions/CaretRight'
+                    }
+                    size={14}
+                    weight="bold"
+                  />
+                </button>
+              ) : (
+                <span className="kb-zip-tree__twist kb-zip-tree__twist--spacer" aria-hidden />
+              )}
+              {isFolder ? (
+                <button
+                  type="button"
+                  className="kb-zip-tree__main"
+                  onClick={() => onToggle(node.id)}
+                >
+                  <Icon path="Office & Editing/FolderSimple" size={18} weight={open ? 'fill' : 'regular'} />
+                  <span className="kb-zip-tree__name">{node.name}</span>
+                </button>
+              ) : (
+                <span className="kb-zip-tree__main">
+                  <FileTypeGlyph fileType={node.fileType} className="kb-file-glyph--sm" />
+                  <span className="kb-zip-tree__name">{node.name}</span>
+                  <span className="kb-zip-tree__meta">{node.sizeLabel}</span>
+                </span>
+              )}
+            </div>
+            {isFolder && open ? (
+              <ZipTreeRows
+                nodes={node.children}
+                expanded={expanded}
+                onToggle={onToggle}
+                depth={depth + 1}
+              />
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** ZIP: дерево содержимого в стиле проводника. */
+export function ZipExplorerViewer({ doc }: Props) {
+  const preset = useMemo(() => resolveArchivePreset(doc.title), [doc.title]);
+  const fileCount = useMemo(() => flattenArchiveFiles(preset.tree).length, [preset.tree]);
+  const folderCount = useMemo(() => countArchiveFolders(preset.tree), [preset.tree]);
+
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+
+  useEffect(() => {
+    setExpanded(new Set());
+  }, [doc.id]);
+
+  const onToggle = useCallback((id: string) => {
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  return (
+    <div className="kb-preview-viewer kb-preview-viewer--zip">
+      <div className="kb-zip-explorer">
+        <header className="kb-zip-explorer__head">
+          <div className="kb-zip-explorer__title">
+            <Icon path="Office & Editing/FileArchive" size={18} weight="regular" />
+            <Text as="span" variant="label-md-bold">
+              {preset.zipName}
+            </Text>
+          </div>
+          <Text as="span" variant="body-sm" color="secondary">
+            {fileCount} файлов · {folderCount} папок
+            {doc.sizeLabel ? ` · ${doc.sizeLabel}` : ''}
+          </Text>
+        </header>
+        <div className="kb-zip-explorer__pane" role="tree" aria-label="Содержимое архива">
+          <ZipTreeRows nodes={preset.tree} expanded={expanded} onToggle={onToggle} />
+        </div>
+        <Text as="p" variant="body-sm" color="secondary" className="kb-preview-viewer__readonly">
+          Мок-просмотр · распаковка недоступна
+        </Text>
+      </div>
+    </div>
+  );
+}
+
 export function DocumentViewer({ doc }: Props) {
   switch (doc.fileType) {
     case 'pptx':
@@ -355,6 +484,8 @@ export function DocumentViewer({ doc }: Props) {
       return <XlsxViewer doc={doc} />;
     case 'image':
       return <ImageViewer doc={doc} />;
+    case 'zip':
+      return <ZipExplorerViewer doc={doc} />;
     default:
       return <PagesViewer doc={doc} />;
   }

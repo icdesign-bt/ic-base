@@ -18,6 +18,8 @@ export function fileTypeIconSrc(kind: FileType): string {
       return publicAsset('file-icons/txt.svg');
     case 'md':
       return publicAsset('file-icons/md.svg');
+    case 'zip':
+      return publicAsset('file-icons/zip.svg');
     default:
       return publicAsset('file-icons/txt.svg');
   }

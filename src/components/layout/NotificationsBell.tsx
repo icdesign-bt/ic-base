@@ -6,8 +6,10 @@ import { EntityChip } from '@/components/docs/EntityChip';
 import { PersonAvatar } from '@/components/people/PersonAvatar';
 import { getDocument, getFolder } from '@/lib/corpus';
 import { formatMeetingWhen } from '@/lib/format';
+import { notificationHref, resolveNotificationNav } from '@/lib/notificationNav';
 import { MOCK_NOTIFICATIONS, type KbNotification } from '@/mocks/notifications';
 import { getPerson } from '@/mocks/meetings';
+import { useApp } from '@/state/AppContext';
 import {
   clearAllNotifications,
   deleteNotification,
@@ -79,7 +81,9 @@ function NotificationRow({
   const doc =
     item.kind === 'favorite_file_updated' || item.kind === 'favorite_file_comment'
       ? getDocument(item.documentId)
-      : undefined;
+      : item.kind === 'meeting_mention'
+        ? resolveNotificationNav(item).document
+        : undefined;
   const folder = item.kind === 'favorite_folder_files' ? getFolder(item.folderId) : undefined;
   const author = item.kind === 'favorite_file_comment' ? getPerson(item.authorId) : undefined;
 
@@ -150,6 +154,7 @@ type Props = {
 
 export function NotificationsBell({ onUnreadChange, layout = 'toolbar' }: Props) {
   const navigate = useNavigate();
+  const { openPreview } = useApp();
   const panelId = useId();
   const [open, setOpen] = useState(false);
   const [tick, setTick] = useState(0);
@@ -197,7 +202,13 @@ export function NotificationsBell({ onUnreadChange, layout = 'toolbar' }: Props)
       refresh();
     }
     setOpen(false);
-    navigate(item.href);
+    const target = resolveNotificationNav(item);
+    if (target.document) {
+      openPreview(target.document);
+      navigate(target.pathname);
+      return;
+    }
+    navigate(notificationHref(item));
   };
 
   const markAll = () => {

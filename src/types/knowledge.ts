@@ -8,7 +8,8 @@ export type FileType =
   | 'pptx'
   | 'image'
   | 'txt'
-  | 'md';
+  | 'md'
+  | 'zip';
 
 /** Кто может видеть сущность. Пустой массив = все роли. */
 export type Acl = RoleId[];
@@ -45,6 +46,8 @@ export type Document = {
   fileType: FileType;
   updatedAt: string;
   sizeLabel: string;
+  /** Размер в байтах для фильтров; если нет — парсим из sizeLabel. */
+  sizeBytes?: number;
   tags: string[];
   acl: Acl;
   /** Текст для поиска и сниппетов. */

@@ -18,6 +18,7 @@ const FILE_EXT: Record<FileType, string> = {
   image: 'PNG',
   txt: 'TXT',
   md: 'MD',
+  zip: 'ZIP',
 };
 
 function hashId(id: string): number {

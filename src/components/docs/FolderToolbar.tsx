@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Button, Icon, IconButton } from 'ic-kit';
 import { FolderPlusIcon } from '@/components/icons/FolderPlusIcon';
 import { FolderSearch } from '@/components/docs/FolderSearch';
@@ -12,42 +13,44 @@ import type { Folder } from '@/types/knowledge';
 
 type Props = {
   folder: Folder;
+  onUpload: () => void;
+  onCreate: () => void;
+  onDownloadFolderArchive: () => void;
+  filtersSlot?: ReactNode;
+  treeToggle?: ReactNode;
 };
 
-export function FolderToolbar({ folder }: Props) {
-  const { role, isFolderFavorite, toggleFolderFavorite } = useApp();
+export function FolderToolbar({
+  folder,
+  onUpload,
+  onCreate,
+  onDownloadFolderArchive,
+  filtersSlot,
+  treeToggle,
+}: Props) {
+  const { role } = useApp();
   const iconOnly = useMediaQuery('(max-width: 720px)');
   const canManage = canManageFolder(folder, role);
   const owned = isOwnedFolder(folder.id);
-  const fav = isFolderFavorite(folder.id);
   const createLabel = folderCreateActionLabel(folder);
-  const favLabel = fav ? 'Убрать из избранного' : 'Добавить в избранное';
 
   return (
     <div className="kb-folder-toolbar" role="toolbar" aria-label="Действия с папкой">
+      {treeToggle}
       <FolderSearch folderId={folder.id} />
-      <IconButton
-        className={`kb-folder-toolbar__icon-btn kb-folder-toolbar__fav${fav ? ' is-active' : ''}`}
-        aria-label={favLabel}
-        aria-pressed={fav}
-        size="md"
-        color="neutral"
-        variant={fav ? 'tonal' : 'outlined'}
-        icon={<Icon path="Communication/Star" size={18} weight={fav ? 'fill' : 'regular'} />}
-        onClick={() => toggleFolderFavorite(folder.id)}
-      />
+      {filtersSlot}
 
       {canManage ? (
         iconOnly ? (
           <>
             <IconButton
               className="kb-folder-toolbar__icon-btn"
-              aria-label="Загрузить файл"
+              aria-label="Загрузить"
               size="md"
               color="primary"
               variant="contained"
               icon={<Icon path="System Devices/UploadSimple" size={18} weight="regular" />}
-              onClick={() => window.alert('Мок: загрузка файла — в следующем контуре')}
+              onClick={onUpload}
             />
             <IconButton
               className="kb-folder-toolbar__icon-btn"
@@ -56,13 +59,7 @@ export function FolderToolbar({ folder }: Props) {
               color="primary"
               variant="tonal"
               icon={<FolderPlusIcon size={18} />}
-              onClick={() =>
-                window.alert(
-                  createLabel === 'Создать папку'
-                    ? 'Мок: создать папку — в следующем контуре'
-                    : 'Мок: создать раздел — в следующем контуре',
-                )
-              }
+              onClick={onCreate}
             />
           </>
         ) : (
@@ -73,9 +70,9 @@ export function FolderToolbar({ folder }: Props) {
               color="primary"
               variant="contained"
               startIcon={<Icon path="System Devices/UploadSimple" size={18} weight="regular" />}
-              onClick={() => window.alert('Мок: загрузка файла — в следующем контуре')}
+              onClick={onUpload}
             >
-              <span className="kb-folder-toolbar__label">Загрузить файл</span>
+              <span className="kb-folder-toolbar__label">Загрузить</span>
             </Button>
             <Button
               className="kb-folder-toolbar__btn"
@@ -83,13 +80,7 @@ export function FolderToolbar({ folder }: Props) {
               color="primary"
               variant="tonal"
               startIcon={<FolderPlusIcon size={18} />}
-              onClick={() =>
-                window.alert(
-                  createLabel === 'Создать папку'
-                    ? 'Мок: создать папку — в следующем контуре'
-                    : 'Мок: создать раздел — в следующем контуре',
-                )
-              }
+              onClick={onCreate}
             >
               <span className="kb-folder-toolbar__label">{createLabel}</span>
             </Button>
@@ -121,6 +112,29 @@ export function FolderToolbar({ folder }: Props) {
           </Button>
         )
       ) : null}
+
+      {iconOnly ? (
+        <IconButton
+          className="kb-folder-toolbar__icon-btn"
+          aria-label="Скачать папку архивом"
+          size="md"
+          color="neutral"
+          variant="text"
+          icon={<Icon path="System Devices/DownloadSimple" size={18} weight="regular" />}
+          onClick={onDownloadFolderArchive}
+        />
+      ) : (
+        <Button
+          className="kb-folder-toolbar__btn"
+          size="md"
+          color="neutral"
+          variant="text"
+          startIcon={<Icon path="System Devices/DownloadSimple" size={18} weight="regular" />}
+          onClick={onDownloadFolderArchive}
+        >
+          <span className="kb-folder-toolbar__label">Скачать архивом</span>
+        </Button>
+      )}
     </div>
   );
 }

@@ -1,12 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Avatar, Button, Select, Text } from 'ic-kit';
+import { Avatar, Button, Text } from 'ic-kit';
 import { ThemeSwitcher } from '@/components/layout/ThemeSwitcher';
 import { CURRENT_USER } from '@/lib/currentUser';
-import { ROLES } from '@/mocks/roles';
-import { useApp } from '@/state/AppContext';
-import type { RoleId } from '@/types/knowledge';
 import { resetNotificationsToDemo } from '@/utils/notificationsStorage';
+import { useApp } from '@/state/AppContext';
 
 function GearIcon() {
   return (
@@ -35,11 +33,10 @@ type Props = {
 
 export function HeaderSettings({ avatarTo = '/dashboard', layout = 'toolbar' }: Props) {
   const navigate = useNavigate();
-  const { role, setRole, resetRecentAssistantChats } = useApp();
+  const { resetRecentAssistantChats } = useApp();
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
-  const roleMeta = ROLES.find((r) => r.id === role);
   const menu = layout === 'menu';
 
   function resetDemoChats() {
@@ -134,7 +131,7 @@ export function HeaderSettings({ avatarTo = '/dashboard', layout = 'toolbar' }: 
                 {CURRENT_USER.fullName}
               </Text>
               <Text as="p" variant="body-sm" color="secondary">
-                {roleMeta?.label ?? CURRENT_USER.roleLabel}
+                {CURRENT_USER.roleLabel}
               </Text>
             </div>
           </div>
@@ -142,14 +139,6 @@ export function HeaderSettings({ avatarTo = '/dashboard', layout = 'toolbar' }: 
             Тема
           </Text>
           <ThemeSwitcher />
-          <Select
-            label="Роль"
-            size="md"
-            fullWidth
-            value={role}
-            options={ROLES.map((r) => ({ value: r.id, label: r.label }))}
-            onChange={(value) => setRole(value as RoleId)}
-          />
           <Button
             size="md"
             color="neutral"

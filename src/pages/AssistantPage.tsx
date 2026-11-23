@@ -4,12 +4,20 @@ import { Button, Chip, EmptyState, Icon, IconButton, Input, Text, Tooltip } from
 import { ArtifactSkeleton } from '@/components/docs/ArtifactSkeleton';
 import { DocumentFileCard } from '@/components/docs/DocumentFileCard';
 import { DocumentTile } from '@/components/docs/DocumentTile';
+import { FolderSelectionBar } from '@/components/docs/FolderSelectionBar';
+import { FolderSortControl } from '@/components/docs/FolderSortControl';
 import { ViewModeToggle, type ViewMode } from '@/components/docs/ViewModeToggle';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useSpeechToText } from '@/hooks/useSpeechToText';
 import { canView } from '@/lib/acl';
 import { getDocument, getFolder } from '@/lib/corpus';
+import {
+  applyFolderFilters,
+  DEFAULT_FOLDER_FILTERS,
+  type FolderFilterState,
+} from '@/lib/folderFilters';
 import { filesCountLabel } from '@/lib/format';
+import { removeOverlayEntities } from '@/lib/corpusOverlay';
 import {
   ASSISTANT_FLOWS,
   ASSISTANT_FOLLOWUP_MS,
@@ -103,6 +111,8 @@ export function AssistantPage() {
     pushSearchHistory,
     recentAssistantChats,
     upsertRecentAssistantChat,
+    showToast,
+    bumpCorpus,
   } = useApp();
 
   const scenarioId = useMemo(() => matchAssistantEntry(entryQuery), [entryQuery]);
@@ -122,6 +132,8 @@ export function AssistantPage() {
       ? 'list'
       : 'grid',
   );
+  const [sortFilters, setSortFilters] = useState<FolderFilterState>(DEFAULT_FOLDER_FILTERS);
+  const [selectedDocIds, setSelectedDocIds] = useState<string[]>([]);
   const threadRef = useRef<HTMLDivElement>(null);
   const layoutRef = useRef<HTMLDivElement>(null);
   const thinkTimer = useRef<number | null>(null);
@@ -152,6 +164,15 @@ export function AssistantPage() {
     if (!turn) return [];
     return visibleDocs(turn.documentIds, role);
   }, [turn, role]);
+
+  const sortedArtifacts = useMemo(
+    () => applyFolderFilters(artifacts, sortFilters),
+    [artifacts, sortFilters],
+  );
+
+  useEffect(() => {
+    setSelectedDocIds([]);
+  }, [turnId, activeScenario]);
 
   const lastAssistantIndex = useMemo(() => {
     for (let i = messages.length - 1; i >= 0; i -= 1) {
@@ -363,6 +384,21 @@ export function AssistantPage() {
 
   const hints = !thinking ? turn.followUpHints : undefined;
 
+  const toggleDoc = useCallback((id: string) => {
+    setSelectedDocIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  }, []);
+
+  const allArtifactsSelected =
+    sortedArtifacts.length > 0 &&
+    sortedArtifacts.every((d) => selectedDocIds.includes(d.id));
+
+  const toggleSelectAllArtifacts = () => {
+    if (allArtifactsSelected) setSelectedDocIds([]);
+    else setSelectedDocIds(sortedArtifacts.map((d) => d.id));
+  };
+
   function renderArtifactsBody(docs: Document[], updating: boolean) {
     if (docs.length === 0) {
       return (
@@ -377,10 +413,24 @@ export function AssistantPage() {
       >
         {artifactsView === 'list'
           ? docs.map((doc) => (
-              <DocumentFileCard key={doc.id} doc={doc} previewQueue={docs} />
+              <DocumentFileCard
+                key={doc.id}
+                doc={doc}
+                previewQueue={docs}
+                selectable
+                selected={selectedDocIds.includes(doc.id)}
+                onToggleSelect={toggleDoc}
+              />
             ))
           : docs.map((doc) => (
-              <DocumentTile key={doc.id} doc={doc} size="md" previewQueue={docs} />
+              <DocumentTile
+                key={doc.id}
+                doc={doc}
+                previewQueue={docs}
+                selectable
+                selected={selectedDocIds.includes(doc.id)}
+                onToggleSelect={toggleDoc}
+              />
             ))}
       </div>
     );
@@ -393,18 +443,36 @@ export function AssistantPage() {
     inline?: boolean;
   }) {
     const { docs, updating = false, loading = false, inline = false } = opts;
+    const displayDocs = applyFolderFilters(docs, sortFilters);
     return (
       <div
         className={`kb-assistant__artifacts${inline ? ' kb-assistant__artifacts--inline' : ''}`}
         aria-label="Артефакты запроса"
       >
         <div className="kb-assistant__artifacts-head">
-          <Text as="h2" variant="subtitle-md-bold">
-            {loading ? 'Ищем…' : `Найдено ${filesCountLabel(docs.length)}`}
-          </Text>
-          <ViewModeToggle value={artifactsView} onChange={setArtifactsView} />
+          <div className="kb-assistant__artifacts-title-row">
+            <Text as="h2" variant="subtitle-md-bold">
+              {loading ? 'Ищем…' : `Найдено ${filesCountLabel(docs.length)}`}
+            </Text>
+            {!loading && docs.length > 0 ? (
+              <FolderSortControl value={sortFilters} onChange={setSortFilters} />
+            ) : null}
+          </div>
+          <div className="kb-assistant__artifacts-tools">
+            {!loading && docs.length > 0 ? (
+              <button
+                type="button"
+                className="kb-linkish"
+                onClick={toggleSelectAllArtifacts}
+                disabled={displayDocs.length === 0}
+              >
+                {allArtifactsSelected ? 'Снять все' : 'Выбрать все'}
+              </button>
+            ) : null}
+            <ViewModeToggle value={artifactsView} onChange={setArtifactsView} />
+          </div>
         </div>
-        {loading ? <ArtifactSkeleton /> : renderArtifactsBody(docs, updating)}
+        {loading ? <ArtifactSkeleton /> : renderArtifactsBody(displayDocs, updating)}
       </div>
     );
   }
@@ -660,6 +728,29 @@ export function AssistantPage() {
             })}
           </aside>
         </>
+      ) : null}
+
+      {selectedDocIds.length > 0 ? (
+        <FolderSelectionBar
+          count={selectedDocIds.length}
+          onDownloadArchive={() => {
+            showToast(
+              `Архив «выдача-${selectedDocIds.length}.zip» · ${selectedDocIds.length} файл(ов)`,
+            );
+            setSelectedDocIds([]);
+          }}
+          onMove={() => {
+            showToast('Мок: перемещение выбранных — в следующем контуре');
+          }}
+          onDelete={() => {
+            if (!window.confirm(`Удалить выбранные файлы (${selectedDocIds.length})?`)) return;
+            removeOverlayEntities(selectedDocIds, []);
+            bumpCorpus();
+            showToast(`Удалено: ${selectedDocIds.length}`);
+            setSelectedDocIds([]);
+          }}
+          onClear={() => setSelectedDocIds([])}
+        />
       ) : null}
     </div>
   );

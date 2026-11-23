@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Icon, Input, Text } from 'ic-kit';
 import { DocumentFileCard } from '@/components/docs/DocumentFileCard';
 import { FolderCard } from '@/components/docs/FolderCard';
@@ -8,11 +7,8 @@ import { DashboardProfile } from '@/components/home/DashboardProfile';
 import { MixedItemsRow } from '@/components/home/MixedItemsRow';
 import { SectionTitleLink } from '@/components/home/SectionTitleLink';
 import { matchesNameQuery } from '@/components/home/SectionQuickSearch';
-import { MeetingEventCard } from '@/components/meetings/MeetingEventCard';
 import {
   frequentItemsForRole,
-  lastMeetingSummary,
-  mentionsForRole,
   recentDocumentsForRole,
   recentFoldersForRole,
   uploadedItemsForRole,
@@ -29,8 +25,6 @@ export function DashboardPage() {
   const recentFolders = useMemo(() => recentFoldersForRole(role), [role]);
   const recent = useMemo(() => recentDocumentsForRole(role), [role]);
   const uploaded = useMemo(() => uploadedItemsForRole(role), [role]);
-  const meeting = lastMeetingSummary(role);
-  const mentions = mentionsForRole(role).slice(0, 4);
 
   const filteredFolders = useMemo(
     () => recentFolders.filter((folder) => matchesNameQuery(folder.name, q)).slice(0, 4),
@@ -141,48 +135,15 @@ export function DashboardPage() {
           </section>
 
           <section className="kb-section">
-            <SectionTitleLink title="Часто используемые" to="/library/frequent" />
+            <SectionTitleLink title="Популярные" to="/popular" />
             <div className="kb-section-preview">
               <MixedItemsRow items={filteredFrequent} wrap emptyLabel="Ничего не найдено" />
             </div>
           </section>
         </div>
 
-        <aside className="kb-dashboard__aside" aria-label="Профиль и активность">
+        <aside className="kb-dashboard__aside" aria-label="Профиль">
           <DashboardProfile />
-
-          <section className="kb-section glass-panel kb-widget">
-            <Text as="h2" variant="subtitle-md-bold">
-              Последняя встреча
-            </Text>
-            {meeting ? (
-              <MeetingEventCard meeting={meeting} openLabel="Открыть" />
-            ) : (
-              <Text variant="body-md" color="secondary">
-                Нет доступных встреч для этой роли.
-              </Text>
-            )}
-          </section>
-
-          <section className="kb-section glass-panel kb-widget">
-            <Text as="h2" variant="subtitle-md-bold">
-              Вас упоминали
-            </Text>
-            <ul className="kb-mention-list">
-              {mentions.map((m) => (
-                <li key={m.id}>
-                  <Link to={`/meeting/${m.meetingId}`} className="kb-mention">
-                    <Text as="span" variant="label-md-bold">
-                      {m.taskContext}
-                    </Text>
-                    <Text as="span" variant="body-sm" color="secondary">
-                      {m.excerpt}
-                    </Text>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
         </aside>
       </div>
     </div>

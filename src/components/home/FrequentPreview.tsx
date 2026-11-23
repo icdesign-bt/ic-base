@@ -76,7 +76,7 @@ export function FrequentPreview({ items, emptyLabel = 'Пока нет част�
           </div>
         </>
       )}
-      <ShowAllLink to="/library/frequent" />
+      <ShowAllLink to="/popular" />
     </div>
   );
 }

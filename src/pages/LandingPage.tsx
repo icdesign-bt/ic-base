@@ -1,5 +1,5 @@
 import { Text } from 'ic-kit';
-import { LandingSearch } from '@/components/home/LandingSearch';
+import { LandingFrequent, LandingSearch } from '@/components/home/LandingSearch';
 
 export function LandingPage() {
   return (
@@ -11,6 +11,7 @@ export function LandingPage() {
         </Text>
         <LandingSearch />
       </div>
+      <LandingFrequent />
     </div>
   );
 }

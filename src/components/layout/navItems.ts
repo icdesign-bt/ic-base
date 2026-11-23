@@ -12,10 +12,10 @@ export const NAV_ITEMS = [
     match: (path: string) => path.startsWith('/folders/shared'),
   },
   {
-    to: '/meetings',
-    label: 'Встречи',
-    icon: 'Time/CalendarBlank',
-    match: (path: string) => path.startsWith('/meeting'),
+    to: '/popular',
+    label: 'Популярные',
+    icon: 'Math & Finances/TrendUp',
+    match: (path: string) => path.startsWith('/popular') || path.startsWith('/library/frequent'),
   },
   {
     to: '/favorites',

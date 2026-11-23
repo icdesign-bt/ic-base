@@ -29,6 +29,12 @@
   --app-link: var(--primary-main, #7c28e3);
   --app-scrim: rgba(15, 23, 42, 0.35);
   --app-chip-bg: rgba(15, 23, 42, 0.06);
+
+  /* Soft UI motion — barely noticeable */
+  --kb-ui-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --kb-ui-ease-io: cubic-bezier(0.4, 0, 0.2, 1);
+  --kb-ui-dur: 280ms;
+  --kb-ui-dur-fast: 180ms;
 }
 
 *,
@@ -37,18 +43,32 @@
   box-sizing: border-box;
 }
 
-html,
-body,
-#root {
+html {
   margin: 0;
   height: 100%;
   min-height: 100%;
+  min-height: 100dvh;
+  min-height: -webkit-fill-available;
+  background-color: var(--app-bg, #eef2ff);
+}
+
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+  min-height: 100dvh;
+  min-height: -webkit-fill-available;
 }
 
 body {
   font-family: var(--font-family-sans, "Moscow Sans W", system-ui, sans-serif);
-  background: var(--app-bg);
+  /* фон/градиент — на html (skin-glass); body прозрачный */
+  background: transparent;
   color: var(--app-text);
+}
+
+#root {
+  height: 100%;
 }
 
 /* Наследуем Moscow Sans на нативные контролы и корневой контейнер */
