@@ -3,12 +3,9 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { Button, Icon, IconButton, Text } from 'ic-kit';
 import { EntityChip } from '@/components/docs/EntityChip';
-import { PersonAvatar } from '@/components/people/PersonAvatar';
 import { getDocument, getFolder } from '@/lib/corpus';
-import { formatMeetingWhen } from '@/lib/format';
 import { notificationHref, resolveNotificationNav } from '@/lib/notificationNav';
 import { MOCK_NOTIFICATIONS, type KbNotification } from '@/mocks/notifications';
-import { getPerson } from '@/mocks/meetings';
 import { useApp } from '@/state/AppContext';
 import {
   clearAllNotifications,
@@ -78,14 +75,8 @@ function NotificationRow({
   onActivate: (item: KbNotification) => void;
   onDelete: (id: string) => void;
 }) {
-  const doc =
-    item.kind === 'favorite_file_updated' || item.kind === 'favorite_file_comment'
-      ? getDocument(item.documentId)
-      : item.kind === 'meeting_mention'
-        ? resolveNotificationNav(item).document
-        : undefined;
+  const doc = item.kind === 'favorite_file_updated' ? getDocument(item.documentId) : undefined;
   const folder = item.kind === 'favorite_folder_files' ? getFolder(item.folderId) : undefined;
-  const author = item.kind === 'favorite_file_comment' ? getPerson(item.authorId) : undefined;
 
   return (
     <article className={`kb-notif-row${unread ? ' kb-notif-row--unread' : ''}`}>
@@ -113,34 +104,6 @@ function NotificationRow({
         ) : null}
 
         {doc ? <EntityChip kind="file" doc={doc} /> : null}
-
-        {item.kind === 'favorite_file_comment' && author ? (
-          <div className="kb-notif-bubble">
-            <span className="kb-notif-bubble__avatar">
-              <PersonAvatar person={author} size="sm" />
-            </span>
-            <div className="kb-notif-bubble__body">
-              <span className="kb-notif-bubble__author">{author.name}</span>
-              <p className="kb-notif-bubble__text">{item.comment}</p>
-            </div>
-          </div>
-        ) : null}
-
-        {item.kind === 'meeting_mention' ? (
-          <div className="kb-notif-meeting">
-            <span className="kb-notif-meeting__icon" aria-hidden>
-              <Icon path="Time/CalendarBlank" size={20} weight="regular" />
-            </span>
-            <div className="kb-notif-meeting__text">
-              <span className="kb-notif-meeting__context">{item.taskContext}</span>
-              <span className="kb-notif-meeting__title">{item.meetingTitle}</span>
-              <span className="kb-notif-meeting__when">
-                {formatMeetingWhen(item.meetingStartsAt, item.meetingEndsAt)}
-              </span>
-              <p className="kb-notif-meeting__summary">{item.summary}</p>
-            </div>
-          </div>
-        ) : null}
       </button>
     </article>
   );

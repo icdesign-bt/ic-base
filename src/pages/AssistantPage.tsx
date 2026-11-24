@@ -373,7 +373,7 @@ export function AssistantPage() {
       <div className="kb-page">
         <EmptyState
           title="Сценарий не запущен"
-          description="С главной задайте демо-запрос: Инновационная столица, инициатива RnD, служебная записка или итоги последнего стендапа."
+          description="С главной задайте демо-запрос: Инновационная столица, инициатива RnD или итоги последнего стендапа."
         />
         <Button color="primary" variant="contained" onClick={() => navigate('/')}>
           На главную

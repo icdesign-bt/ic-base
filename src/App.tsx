@@ -35,6 +35,7 @@ export default function App() {
           <Route path="folder/:folderId/upload" element={<FolderPage uploadOpen />} />
           <Route path="assistant" element={<AssistantPage />} />
           <Route path="search" element={<SearchPage />} />
+          {/* Встречи скрыты: конфликт с «Мои совещания»; знание из встречи — через чип ассистента */}
           <Route path="meetings" element={<Navigate to="/" replace />} />
           <Route path="meeting/:meetingId" element={<Navigate to="/" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />

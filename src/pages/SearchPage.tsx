@@ -6,7 +6,19 @@ import { DocumentTile } from '@/components/docs/DocumentTile';
 import { FolderCard } from '@/components/docs/FolderCard';
 import { ViewModeToggle, type ViewMode } from '@/components/docs/ViewModeToggle';
 import { useSpeechToText } from '@/hooks/useSpeechToText';
-import { getDocument, getFolder, searchDocuments, searchFolders } from '@/lib/corpus';
+import {
+  COLLECTION_SEARCH_META,
+  isCollectionSearchScope,
+  searchFavorites,
+  searchPopular,
+} from '@/lib/collectionSearch';
+import {
+  getDocument,
+  getFolder,
+  searchDocuments,
+  searchFolders,
+  type FolderStats,
+} from '@/lib/corpus';
 import { countLabel, filesCountLabel, foldersCountLabel } from '@/lib/format';
 import { matchAssistantEntry } from '@/scenarios/assistantFlows';
 import { useApp } from '@/state/AppContext';
@@ -23,11 +35,29 @@ export function SearchPage() {
   const [params] = useSearchParams();
   const q = params.get('q') ?? '';
   const folderId = (params.get('folder') ?? '').trim();
+  const scopeParam = (params.get('scope') ?? '').trim();
+  const collectionScope = isCollectionSearchScope(scopeParam) ? scopeParam : null;
+  const collectionMeta = collectionScope ? COLLECTION_SEARCH_META[collectionScope] : null;
   const folder = folderId ? getFolder(folderId) : undefined;
   const scopedToFolder = Boolean(folder);
-  const { role, setSearchQuery, pushSearchHistory, setFolderSearchDraft } = useApp();
+  const scopedCollection = Boolean(collectionMeta);
+  const scopedOverlay = scopedToFolder || scopedCollection;
+  const {
+    role,
+    setSearchQuery,
+    pushSearchHistory,
+    setFolderSearchDraft,
+    favoriteDocIds,
+    favoriteFolderIds,
+  } = useApp();
   const [draft, setDraft] = useState(q);
   const [view, setView] = useState<ViewMode>('list');
+
+  const draftKey = scopedToFolder
+    ? folderId
+    : collectionMeta
+      ? collectionMeta.draftKey
+      : null;
 
   useEffect(() => {
     setDraft(q);
@@ -35,43 +65,74 @@ export function SearchPage() {
   }, [q, setSearchQuery]);
 
   useEffect(() => {
-    if (!scopedToFolder || !folderId) return;
-    setFolderSearchDraft(folderId, draft);
-  }, [scopedToFolder, folderId, draft, setFolderSearchDraft]);
+    if (!draftKey) return;
+    setFolderSearchDraft(draftKey, draft);
+  }, [draftKey, draft, setFolderSearchDraft]);
 
   useEffect(() => {
-    // Поиск внутри папки — всегда keyword search, без ассистента.
-    if (scopedToFolder) return;
+    // Скоуп (папка / избранное / популярные) — только keyword, без ассистента.
+    if (scopedOverlay) return;
     if (q && matchAssistantEntry(q)) {
       navigate(`/assistant?q=${encodeURIComponent(q)}`, { replace: true });
     }
-  }, [q, navigate, scopedToFolder]);
+  }, [q, navigate, scopedOverlay]);
 
-  const closeFolderSearch = useCallback(() => {
-    if (!folder) return;
-    setFolderSearchDraft(folder.id, draft);
-    navigate(`/folder/${folder.id}`);
-  }, [folder, draft, setFolderSearchDraft, navigate]);
+  const closeScopedSearch = useCallback(() => {
+    if (draftKey) setFolderSearchDraft(draftKey, draft);
+    if (folder) {
+      navigate(`/folder/${folder.id}`);
+      return;
+    }
+    if (collectionMeta) {
+      navigate(collectionMeta.backTo);
+    }
+  }, [folder, collectionMeta, draftKey, draft, setFolderSearchDraft, navigate]);
 
   useEffect(() => {
-    if (!scopedToFolder) return;
+    if (!scopedOverlay) return;
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== 'Escape') return;
       e.preventDefault();
-      closeFolderSearch();
+      closeScopedSearch();
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [scopedToFolder, closeFolderSearch]);
+  }, [scopedOverlay, closeScopedSearch]);
+
+  const collectionHits = useMemo(() => {
+    if (!collectionScope || !q.trim()) return { folders: [] as FolderStats[], docs: [] as Document[] };
+    if (collectionScope === 'favorites') {
+      return searchFavorites(q, role, favoriteFolderIds, favoriteDocIds);
+    }
+    return searchPopular(q, role);
+  }, [collectionScope, q, role, favoriteFolderIds, favoriteDocIds]);
 
   const result = useMemo(
-    () => searchDocuments(q, role, scopedToFolder ? { folderId } : undefined),
-    [q, role, scopedToFolder, folderId],
+    () =>
+      scopedCollection
+        ? {
+            hits: collectionHits.docs.map((doc, index) => ({
+              documentId: doc.id,
+              score: 0.7 - index * 0.01,
+              snippet: '',
+              reason: 'Совпадение',
+            })),
+            intentId: null,
+            intentLabel: null,
+            hiddenByAcl: 0,
+          }
+        : searchDocuments(q, role, scopedToFolder ? { folderId } : undefined),
+    [scopedCollection, collectionHits.docs, q, role, scopedToFolder, folderId],
   );
+
   const folderHits = useMemo(
-    () => searchFolders(q, role, scopedToFolder ? { folderId } : undefined),
-    [q, role, scopedToFolder, folderId],
+    () =>
+      scopedCollection
+        ? collectionHits.folders
+        : searchFolders(q, role, scopedToFolder ? { folderId } : undefined),
+    [scopedCollection, collectionHits.folders, q, role, scopedToFolder, folderId],
   );
+
   const hits = useMemo(() => {
     const out: SearchHitDoc[] = [];
     for (const hit of result.hits) {
@@ -86,6 +147,8 @@ export function SearchPage() {
   const hasQuery = Boolean(q.trim());
   const totalCount = folderHits.length + hits.length;
 
+  const scopeLabel = folder?.name ?? collectionMeta?.label ?? null;
+
   const submit = useCallback(
     (value: string) => {
       const next = value.trim();
@@ -96,6 +159,12 @@ export function SearchPage() {
       if (scopedToFolder && folderId) {
         navigate(
           `/search?q=${encodeURIComponent(next)}&folder=${encodeURIComponent(folderId)}`,
+        );
+        return;
+      }
+      if (collectionScope) {
+        navigate(
+          `/search?q=${encodeURIComponent(next)}&scope=${encodeURIComponent(collectionScope)}`,
         );
         return;
       }
@@ -110,6 +179,7 @@ export function SearchPage() {
       pushSearchHistory,
       scopedToFolder,
       folderId,
+      collectionScope,
       navigate,
     ],
   );
@@ -123,15 +193,13 @@ export function SearchPage() {
   function resultsTitle(): string | null {
     if (!hasQuery) return null;
     if (totalCount === 0) {
-      return scopedToFolder && folder
-        ? `В «${folder.name}» ничего не найдено`
-        : 'Ничего не найдено';
+      return scopeLabel ? `В «${scopeLabel}» ничего не найдено` : 'Ничего не найдено';
     }
     const parts: string[] = [];
     if (folderHits.length > 0) parts.push(foldersCountLabel(folderHits.length));
     if (hits.length > 0) parts.push(filesCountLabel(hits.length));
     const body = parts.join(' · ');
-    if (scopedToFolder && folder) return `В «${folder.name}» найдено: ${body}`;
+    if (scopeLabel) return `В «${scopeLabel}» найдено: ${body}`;
     return `Найдено: ${body}`;
   }
 
@@ -141,12 +209,12 @@ export function SearchPage() {
     <div className="kb-page kb-page--search">
       <div
         className={
-          scopedToFolder
+          scopedOverlay
             ? 'kb-search-page__bar-row kb-search-page__bar-row--folder'
             : 'kb-search-page__bar-row'
         }
       >
-        {scopedToFolder ? <span className="kb-search-page__bar-side" aria-hidden /> : null}
+        {scopedOverlay ? <span className="kb-search-page__bar-side" aria-hidden /> : null}
         <form
           className="kb-search-page__bar"
           onSubmit={(e) => {
@@ -158,12 +226,12 @@ export function SearchPage() {
             className="kb-search-page__input"
             fullWidth
             size="lg"
-            autoFocus={scopedToFolder}
+            autoFocus={scopedOverlay}
             placeholder={
               listening
                 ? 'Слушаю…'
-                : scopedToFolder && folder
-                  ? `Поиск в «${folder.name}»`
+                : scopeLabel
+                  ? `Поиск в «${scopeLabel}»`
                   : 'Поиск по Базе знаний'
             }
             value={draft}
@@ -198,7 +266,7 @@ export function SearchPage() {
             onChange={(e) => setDraft(e.target.value)}
           />
         </form>
-        {scopedToFolder && folder ? (
+        {scopedOverlay ? (
           <div className="kb-search-page__bar-side kb-search-page__bar-side--end">
             <IconButton
               className="kb-search-page__close"
@@ -207,7 +275,7 @@ export function SearchPage() {
               variant="text"
               color="neutral"
               icon={<Icon path="Math & Finances/X" size={18} weight="regular" />}
-              onClick={closeFolderSearch}
+              onClick={closeScopedSearch}
             />
           </div>
         ) : null}
@@ -235,8 +303,8 @@ export function SearchPage() {
         <EmptyState
           title="Начните поиск"
           description={
-            scopedToFolder && folder
-              ? `Введите запрос, чтобы найти папки и файлы в «${folder.name}».`
+            scopeLabel
+              ? `Введите запрос, чтобы найти папки и файлы в «${scopeLabel}».`
               : 'Введите запрос и нажмите «Найти».'
           }
         />

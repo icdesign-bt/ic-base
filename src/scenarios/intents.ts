@@ -123,7 +123,11 @@ export const INTENT_SCENARIOS: IntentScenario[] = [
   },
 ];
 
-/** Чипы демо для поиска и чата. */
+/**
+ * Чипы демо для поиска и чата (стендап / пре-скрининг).
+ * Без ACL-сценария: роли на показе не переключаем.
+ * Без UI встреч: знание из встречи — только через чип «Итоги стендапа».
+ */
 export const DEMO_QUERY_CHIPS: { label: string; query: string }[] = [
   {
     label: 'Инновационная столица',
@@ -132,10 +136,6 @@ export const DEMO_QUERY_CHIPS: { label: string; query: string }[] = [
   {
     label: 'Как завести инициативу',
     query: 'как завести инициативу',
-  },
-  {
-    label: 'ACL · служебная записка',
-    query: 'служебная записка аппарат',
   },
   {
     label: 'Итоги стендапа',

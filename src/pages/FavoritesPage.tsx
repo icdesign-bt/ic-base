@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Button, EmptyState, Icon, IconButton, Text } from 'ic-kit';
+import { EmptyState, Icon, IconButton, Text } from 'ic-kit';
+import { CollectionSearch } from '@/components/docs/CollectionSearch';
 import { DocumentFileCard } from '@/components/docs/DocumentFileCard';
 import { DocumentTile } from '@/components/docs/DocumentTile';
 import { FavoritesTreeNav } from '@/components/docs/FavoritesTreeNav';
@@ -18,19 +19,17 @@ import { useApp } from '@/state/AppContext';
 export function FavoritesPage() {
   const { role, favoriteDocIds, favoriteFolderIds } = useApp();
   const isNarrow = useMediaQuery('(max-width: 960px)');
-  const [query, setQuery] = useState('');
   const [filters, setFilters] = useState<FolderFilterState>(DEFAULT_FOLDER_FILTERS);
-  const [searchOpen, setSearchOpen] = useState(false);
   const [treeOpen, setTreeOpen] = useState(false);
   const [filesView, setFilesView] = useState<ViewMode>('list');
 
-  const folders = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return favoriteFolderIds
-      .map((id) => folderStatsForRole(id, role))
-      .filter((f): f is NonNullable<typeof f> => Boolean(f))
-      .filter((f) => !q || f.name.toLowerCase().includes(q));
-  }, [favoriteFolderIds, role, query]);
+  const folders = useMemo(
+    () =>
+      favoriteFolderIds
+        .map((id) => folderStatsForRole(id, role))
+        .filter((f): f is NonNullable<typeof f> => Boolean(f)),
+    [favoriteFolderIds, role],
+  );
 
   const docsAll = useMemo(
     () =>
@@ -40,16 +39,7 @@ export function FavoritesPage() {
     [favoriteDocIds],
   );
 
-  const docsFiltered = useFilteredDocs(docsAll, filters);
-  const docs = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return docsFiltered;
-    return docsFiltered.filter(
-      (d) =>
-        d.title.toLowerCase().includes(q) ||
-        d.tags.some((t) => t.toLowerCase().includes(q)),
-    );
-  }, [docsFiltered, query]);
+  const docs = useFilteredDocs(docsAll, filters);
 
   const emptyBase = favoriteFolderIds.length === 0 && favoriteDocIds.length === 0;
   const emptyFiltered = folders.length === 0 && docs.length === 0;
@@ -72,29 +62,7 @@ export function FavoritesPage() {
               onClick={() => setTreeOpen(true)}
             />
           ) : null}
-          {searchOpen ? (
-            <input
-              className="kb-favorites-search"
-              value={query}
-              placeholder="Поиск в избранном"
-              onChange={(e) => setQuery(e.target.value)}
-              onBlur={() => {
-                if (!query.trim()) setSearchOpen(false);
-              }}
-              autoFocus
-            />
-          ) : (
-            <Button
-              className="kb-folder-toolbar__btn"
-              size="md"
-              color="primary"
-              variant="outlined"
-              startIcon={<Icon path="System Devices/MagnifyingGlass" size={18} weight="regular" />}
-              onClick={() => setSearchOpen(true)}
-            >
-              <span className="kb-folder-toolbar__label">Поиск</span>
-            </Button>
-          )}
+          <CollectionSearch scope="favorites" />
           <FolderFilters docs={docsAll} value={filters} onChange={setFilters} variant="button" />
         </div>
         <FolderFilters docs={docsAll} value={filters} onChange={setFilters} variant="chips" />
@@ -124,7 +92,7 @@ export function FavoritesPage() {
           ) : emptyFiltered ? (
             <EmptyState
               title="Ничего не найдено"
-              description="Измените поиск или сбросьте фильтры."
+              description="Сбросьте фильтры или измените условия."
             />
           ) : (
             <>
