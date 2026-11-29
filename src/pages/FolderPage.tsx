@@ -354,9 +354,6 @@ export function FolderPage({ uploadOpen = false }: Props) {
             showToast(`Архив «${folder.name}-${selectionCount}.zip» · ${selectionCount} файл(ов)`);
             clearSelection();
           }}
-          onMove={() => {
-            showToast('Мок: перемещение выбранных — в следующем контуре');
-          }}
           onDelete={() => {
             if (!window.confirm(`Удалить выбранные файлы (${selectionCount})?`)) return;
             removeOverlayEntities(selectedDocIds, []);

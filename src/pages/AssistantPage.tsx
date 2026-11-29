@@ -1,6 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Alert, Button, Chip, EmptyState, Icon, IconButton, Input, Text, Tooltip } from 'ic-kit';
+import {
+  Alert,
+  Button,
+  Chip,
+  EmptyState,
+  Icon,
+  IconButton,
+  Input,
+  Tabs,
+  Text,
+  Tooltip,
+} from 'ic-kit';
 import { ArtifactSkeleton } from '@/components/docs/ArtifactSkeleton';
 import { DocumentFileCard } from '@/components/docs/DocumentFileCard';
 import { DocumentTile } from '@/components/docs/DocumentTile';
@@ -26,9 +37,22 @@ import {
   getAssistantTurn,
   matchAssistantEntry,
   matchAssistantFollowUp,
+  type AssistantArtifactTab,
+  type AssistantPrimaryCta,
   type AssistantScenarioId,
 } from '@/scenarios/assistantFlows';
-import { applyInnovacapitalDocFixes } from '@/scenarios/innovacapitalFixes';
+import {
+  clearDiffTruthPicks,
+  getDiffTruthPicks,
+  hasCompleteDiffTruth,
+  setDiffTruthPick,
+  type DiffTruthPicks,
+} from '@/scenarios/innovacapitalDiffTruth';
+import {
+  applyInnovacapitalDocFixes,
+  buildFixConfirmAnswer,
+  resolveDiffTruth,
+} from '@/scenarios/innovacapitalFixes';
 import { buildAssistantThread } from '@/scenarios/recentAssistantChats';
 import { useApp } from '@/state/AppContext';
 import type { Document } from '@/types/knowledge';
@@ -138,6 +162,8 @@ export function AssistantPage() {
   );
   const [sortFilters, setSortFilters] = useState<FolderFilterState>(DEFAULT_FOLDER_FILTERS);
   const [selectedDocIds, setSelectedDocIds] = useState<string[]>([]);
+  const [artifactTab, setArtifactTab] = useState<string>('files');
+  const [diffTruth, setDiffTruth] = useState<DiffTruthPicks>(() => getDiffTruthPicks());
   const threadRef = useRef<HTMLDivElement>(null);
   const layoutRef = useRef<HTMLDivElement>(null);
   const thinkTimer = useRef<number | null>(null);
@@ -176,6 +202,16 @@ export function AssistantPage() {
 
   useEffect(() => {
     setSelectedDocIds([]);
+    const nextTurn =
+      activeScenario && turnId ? getAssistantTurn(activeScenario, turnId) : null;
+    if (nextTurn?.diffItems?.length) {
+      setArtifactTab(nextTurn.diffItems[0]!.id);
+      setDiffTruth(getDiffTruthPicks());
+    } else {
+      setArtifactTab(
+        nextTurn?.defaultArtifactTab ?? nextTurn?.artifactTabs?.[0] ?? 'files',
+      );
+    }
   }, [turnId, activeScenario]);
 
   const lastAssistantIndex = useMemo(() => {
@@ -291,6 +327,14 @@ export function AssistantPage() {
     const nextId = matchAssistantFollowUp(q, activeScenario, turnId);
     const resultTurnId = nextId ?? turnId;
     const nextTurn = nextId ? getAssistantTurn(activeScenario, nextId) : null;
+
+    if (nextId === 'fix_confirm') {
+      if (!hasCompleteDiffTruth(['date', 'venue', 'stands'])) {
+        showToast('Сначала выберите верное значение по каждому конфликту справа');
+        return;
+      }
+    }
+
     const delay = nextTurn?.thinkMs ?? ASSISTANT_FOLLOWUP_MS;
     setDraft('');
     setMessages((prev) => [
@@ -306,6 +350,8 @@ export function AssistantPage() {
       if (nextId && nextTurn) {
         if (nextTurn.onEnter === 'ic_apply_doc_fixes') {
           applyInnovacapitalDocFixes();
+          clearDiffTruthPicks();
+          setDiffTruth({});
           bumpCorpus();
         }
         setTurnId(nextId);
@@ -317,10 +363,14 @@ export function AssistantPage() {
           turnPath: path,
         });
         const visible = visibleDocs(nextTurn.documentIds, role);
-        const text =
+        let text =
           visible.length === 0 && nextTurn.emptyAnswer
             ? nextTurn.emptyAnswer
             : nextTurn.answer;
+        if (nextId === 'fix_confirm') {
+          const resolved = resolveDiffTruth();
+          if (resolved) text = buildFixConfirmAnswer(resolved);
+        }
         setMessages((prev) => [
           ...prev,
           { id: uid('a'), role: 'assistant', text, turnId: nextId },
@@ -347,15 +397,8 @@ export function AssistantPage() {
     if (thinking) stopVoice();
   }, [thinking, stopVoice]);
 
-  function rewindTo(messageId: string) {
-    if (thinking || !activeScenario) return;
-    const index = messages.findIndex((m) => m.id === messageId);
-    if (index < 0 || messages[index]?.role !== 'user') return;
-
-    const hasReply = messages[index + 1]?.role === 'assistant';
-    const end = hasReply ? index + 1 : index;
-    if (end === messages.length - 1) return;
-
+  function applyRewind(end: number) {
+    if (!activeScenario || end < 0 || end >= messages.length - 1) return;
     if (thinkTimer.current) window.clearTimeout(thinkTimer.current);
     const keep = messages.slice(0, end + 1);
     const restoreTurn = keep[end]!.turnId;
@@ -379,6 +422,16 @@ export function AssistantPage() {
     setDraft('');
   }
 
+  function rewindTo(messageId: string) {
+    if (thinking || !activeScenario) return;
+    const index = messages.findIndex((m) => m.id === messageId);
+    if (index < 0 || messages[index]?.role !== 'user') return;
+
+    const hasReply = messages[index + 1]?.role === 'assistant';
+    const end = hasReply ? index + 1 : index;
+    applyRewind(end);
+  }
+
   if (!scenarioId || !flow || !turn) {
     return (
       <div className="kb-page">
@@ -393,7 +446,73 @@ export function AssistantPage() {
     );
   }
 
-  const hints = !thinking ? turn.followUpHints : undefined;
+  const currentTurn = turn;
+  const diffFieldIds = (currentTurn.diffItems ?? []).map((item) => item.id);
+  const diffTruthComplete =
+    diffFieldIds.length > 0 && diffFieldIds.every((id) => Boolean(diffTruth[id]));
+
+  const primaryCtas = !thinking
+    ? (() => {
+        const base = [...(currentTurn.primaryCtas ?? [])];
+        if (
+          (currentTurn.id === 'discrepancy_check' || currentTurn.id === 'fix_cancelled') &&
+          diffTruthComplete
+        ) {
+          base.unshift({
+            id: 'apply-truth',
+            label: 'Применить выбранные значения',
+            kind: 'send',
+            text: 'Применить выбранные значения',
+          });
+        }
+        return base.length > 0 ? base : undefined;
+      })()
+    : undefined;
+  const primarySendTexts = new Set(
+    (primaryCtas ?? [])
+      .filter((c) => c.kind === 'send')
+      .map((c) => c.text ?? c.label),
+  );
+  const hints = !thinking
+    ? (currentTurn.followUpHints ?? []).filter((h) => {
+        if (primarySendTexts.has(h)) return false;
+        // Да/Нет уходят в кнопки внутри alert подтверждения
+        if (
+          currentTurn.presentation === 'alert' &&
+          (h === 'Да' || h === 'Нет')
+        ) {
+          return false;
+        }
+        return true;
+      })
+    : undefined;
+
+  function runPrimaryCta(cta: AssistantPrimaryCta) {
+    if (thinking) return;
+    if (cta.kind === 'send') {
+      send(cta.text ?? cta.label);
+      return;
+    }
+    if (cta.kind === 'navigate' && cta.to) {
+      navigate(cta.to);
+      return;
+    }
+    if (cta.kind === 'download') {
+      const label =
+        cta.downloadLabel ??
+        (cta.documentIds?.[0]
+          ? getDocument(cta.documentIds[0])?.title
+          : undefined) ??
+        'пакет.zip';
+      showToast(`Скачивание «${label}»`);
+      return;
+    }
+    if (cta.kind === 'preview' && cta.documentIds?.length) {
+      const docs = visibleDocs(cta.documentIds, role);
+      const first = docs[0];
+      if (first) openPreview(first, docs);
+    }
+  }
 
   const toggleDoc = useCallback((id: string) => {
     setSelectedDocIds((prev) =>
@@ -410,7 +529,180 @@ export function AssistantPage() {
     else setSelectedDocIds(sortedArtifacts.map((d) => d.id));
   };
 
-  function renderArtifactsBody(docs: Document[], updating: boolean) {
+  const ARTIFACT_TAB_LABELS: Record<AssistantArtifactTab, string> = {
+    files: 'Файлы',
+    pack: 'Пакет',
+    diff: 'Сверка',
+    draft: 'Черновик',
+    stats: 'Аналитика',
+  };
+
+  const conflictMode = Boolean(currentTurn.diffItems?.length);
+
+  function docsForTab(tab: string): Document[] {
+    if (conflictMode) {
+      const item = currentTurn.diffItems?.find((d) => d.id === tab);
+      if (item) return visibleDocs(item.values.map((v) => v.documentId), role);
+      return visibleDocs(currentTurn.documentIds, role);
+    }
+    if (tab === 'pack' && currentTurn.packDocumentIds) {
+      return visibleDocs(currentTurn.packDocumentIds, role);
+    }
+    if (tab === 'draft' && currentTurn.draftDocumentIds) {
+      return visibleDocs(currentTurn.draftDocumentIds, role);
+    }
+    if (tab === 'stats') {
+      return visibleDocs(currentTurn.documentIds, role);
+    }
+    return artifacts;
+  }
+
+  function pickDiffTruth(fieldId: string, documentId: string) {
+    setDiffTruthPick(fieldId, documentId);
+    setDiffTruth(getDiffTruthPicks());
+  }
+
+  function sourceTone(source: string) {
+    const key = source.toLowerCase();
+    if (key.includes('бриф')) return 'brief';
+    if (key.includes('програм')) return 'program';
+    if (key.includes('excel') || key.includes('эксель') || key.includes('таблиц')) return 'excel';
+    return 'other';
+  }
+
+  function renderConflictField(fieldId: string) {
+    const item = currentTurn.diffItems?.find((d) => d.id === fieldId);
+    if (!item) {
+      return (
+        <Text as="p" variant="body-sm" color="secondary">
+          Расхождение не найдено
+        </Text>
+      );
+    }
+    const related = visibleDocs(item.values.map((v) => v.documentId), role);
+    const selectedDocId = diffTruth[item.id];
+    const pickedCount = (currentTurn.diffItems ?? []).filter((d) => Boolean(diffTruth[d.id]))
+      .length;
+    const total = currentTurn.diffItems?.length ?? 0;
+
+    return (
+      <div className="kb-assistant__diff-list">
+        <Text as="p" variant="body-sm" color="secondary" className="kb-assistant__diff-hint">
+          Выберите, в каком файле значение верное ({pickedCount}/{total}). Показаны только
+          конфликтующие файлы.
+        </Text>
+        <article
+          className={['kb-assistant__diff-card', selectedDocId ? 'is-resolved' : '']
+            .filter(Boolean)
+            .join(' ')}
+        >
+          <header className="kb-assistant__diff-head">
+            <Text as="h3" variant="label-md-bold" className="kb-assistant__diff-title">
+              {item.title}
+            </Text>
+            <Text as="span" variant="body-sm" color="secondary" className="kb-assistant__diff-count">
+              {selectedDocId ? 'выбрано' : 'выберите верное'}
+            </Text>
+          </header>
+          <div
+            className="kb-assistant__diff-grid"
+            style={{ ['--diff-cols' as string]: String(item.values.length) }}
+            role="radiogroup"
+            aria-label={`Источник истины: ${item.title}`}
+          >
+            {item.values.map((cell) => {
+              const selected = selectedDocId === cell.documentId;
+              return (
+                <div
+                  key={`${item.id}-${cell.documentId}`}
+                  className={[
+                    'kb-assistant__diff-cell',
+                    `kb-assistant__diff-cell--${sourceTone(cell.source)}`,
+                    selected ? 'is-selected' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                >
+                  <button
+                    type="button"
+                    className="kb-assistant__diff-pick"
+                    role="radio"
+                    aria-checked={selected}
+                    aria-label={`${cell.value} (${cell.source})`}
+                    onClick={() => pickDiffTruth(item.id, cell.documentId)}
+                  >
+                    <span className="kb-assistant__diff-radio" aria-hidden />
+                    <span className="kb-assistant__diff-value">{cell.value}</span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </article>
+        <div className="kb-assistant__artifacts-list kb-assistant__artifacts-list--list">
+          {related.map((doc) => (
+            <div key={doc.id} className="kb-assistant__artifact-item">
+              <DocumentFileCard
+                doc={doc}
+                previewQueue={related}
+                selectable
+                selected={selectedDocIds.includes(doc.id)}
+                onToggleSelect={toggleDoc}
+              />
+              {currentTurn.matchReasons?.[doc.id] ? (
+                <Text
+                  as="p"
+                  variant="body-sm"
+                  color="secondary"
+                  className="kb-assistant__match-reason"
+                >
+                  {currentTurn.matchReasons[doc.id]}
+                </Text>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  function renderStatsPanel(docs: Document[]) {
+    return (
+      <div className="kb-assistant__stats">
+        <ol className="kb-assistant__stats-list">
+          {docs.map((doc, index) => (
+            <li key={doc.id}>
+              <button
+                type="button"
+                className="kb-assistant__stats-row"
+                onClick={() => openPreview(doc, docs)}
+              >
+                <span className="kb-assistant__stats-rank">{index + 1}</span>
+                <span className="kb-assistant__stats-body">
+                  <Text as="span" variant="label-md-bold">
+                    {doc.title}
+                  </Text>
+                  {currentTurn.matchReasons?.[doc.id] ? (
+                    <Text as="span" variant="body-sm" color="secondary">
+                      {currentTurn.matchReasons[doc.id]}
+                    </Text>
+                  ) : null}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <Text as="p" variant="body-sm" color="secondary" className="kb-assistant__stats-note">
+          Архив 2025 почти не открывали за 90 дней.
+        </Text>
+      </div>
+    );
+  }
+
+  function renderArtifactsBody(docs: Document[], updating: boolean, activeTab: string) {
+    if (conflictMode) return renderConflictField(activeTab);
+    if (activeTab === 'stats') return renderStatsPanel(docs);
+
     if (docs.length === 0) {
       return (
         <Text as="p" variant="body-sm" color="secondary">
@@ -424,24 +716,46 @@ export function AssistantPage() {
       >
         {artifactsView === 'list'
           ? docs.map((doc) => (
-              <DocumentFileCard
-                key={doc.id}
-                doc={doc}
-                previewQueue={docs}
-                selectable
-                selected={selectedDocIds.includes(doc.id)}
-                onToggleSelect={toggleDoc}
-              />
+              <div key={doc.id} className="kb-assistant__artifact-item">
+                <DocumentFileCard
+                  doc={doc}
+                  previewQueue={docs}
+                  selectable
+                  selected={selectedDocIds.includes(doc.id)}
+                  onToggleSelect={toggleDoc}
+                />
+                {currentTurn.matchReasons?.[doc.id] ? (
+                  <Text
+                    as="p"
+                    variant="body-sm"
+                    color="secondary"
+                    className="kb-assistant__match-reason"
+                  >
+                    {currentTurn.matchReasons[doc.id]}
+                  </Text>
+                ) : null}
+              </div>
             ))
           : docs.map((doc) => (
-              <DocumentTile
-                key={doc.id}
-                doc={doc}
-                previewQueue={docs}
-                selectable
-                selected={selectedDocIds.includes(doc.id)}
-                onToggleSelect={toggleDoc}
-              />
+              <div key={doc.id} className="kb-assistant__artifact-item">
+                <DocumentTile
+                  doc={doc}
+                  previewQueue={docs}
+                  selectable
+                  selected={selectedDocIds.includes(doc.id)}
+                  onToggleSelect={toggleDoc}
+                />
+                {currentTurn.matchReasons?.[doc.id] ? (
+                  <Text
+                    as="p"
+                    variant="body-sm"
+                    color="secondary"
+                    className="kb-assistant__match-reason"
+                  >
+                    {currentTurn.matchReasons[doc.id]}
+                  </Text>
+                ) : null}
+              </div>
             ))}
       </div>
     );
@@ -453,8 +767,19 @@ export function AssistantPage() {
     loading?: boolean;
     inline?: boolean;
   }) {
-    const { docs, updating = false, loading = false, inline = false } = opts;
-    const displayDocs = applyFolderFilters(docs, sortFilters);
+    const { updating = false, loading = false, inline = false } = opts;
+    const conflictTabs =
+      currentTurn.diffItems?.map((item) => ({ value: item.id, label: item.title })) ?? null;
+    const tabs = conflictTabs
+      ? conflictTabs.map((t) => t.value)
+      : (currentTurn.artifactTabs ?? ['files']);
+    const activeTab = tabs.includes(artifactTab) ? artifactTab : tabs[0]!;
+    const tabDocs = docsForTab(activeTab);
+    const displayDocs = applyFolderFilters(tabDocs, sortFilters);
+    const showFileTools =
+      !conflictMode &&
+      (activeTab === 'files' || activeTab === 'pack' || activeTab === 'draft');
+
     return (
       <div
         className={`kb-assistant__artifacts${inline ? ' kb-assistant__artifacts--inline' : ''}`}
@@ -463,14 +788,20 @@ export function AssistantPage() {
         <div className="kb-assistant__artifacts-head">
           <div className="kb-assistant__artifacts-title-row">
             <Text as="h2" variant="subtitle-md-bold">
-              {loading ? 'Ищем…' : `Найдено ${filesCountLabel(docs.length)}`}
+              {loading
+                ? 'Ищем…'
+                : conflictMode
+                  ? `Конфликты · ${filesCountLabel(artifacts.length)}`
+                  : activeTab === 'stats'
+                    ? 'Аналитика'
+                    : `Найдено ${filesCountLabel(tabDocs.length)}`}
             </Text>
-            {!loading && docs.length > 0 ? (
+            {!loading && showFileTools && tabDocs.length > 0 ? (
               <FolderSortControl value={sortFilters} onChange={setSortFilters} />
             ) : null}
           </div>
           <div className="kb-assistant__artifacts-tools">
-            {!loading && docs.length > 0 ? (
+            {!loading && showFileTools && tabDocs.length > 0 ? (
               <button
                 type="button"
                 className="kb-linkish"
@@ -480,10 +811,29 @@ export function AssistantPage() {
                 {allArtifactsSelected ? 'Снять все' : 'Выбрать все'}
               </button>
             ) : null}
-            <ViewModeToggle value={artifactsView} onChange={setArtifactsView} />
+            {showFileTools ? (
+              <ViewModeToggle value={artifactsView} onChange={setArtifactsView} />
+            ) : null}
           </div>
         </div>
-        {loading ? <ArtifactSkeleton /> : renderArtifactsBody(displayDocs, updating)}
+        {!loading && tabs.length > 1 ? (
+          <Tabs
+            className="kb-assistant__artifact-tabs"
+            aria-label={conflictMode ? 'Тип конфликта' : 'Тип артефактов'}
+            size="sm"
+            variant="filled"
+            value={activeTab}
+            onChange={(value) => setArtifactTab(value)}
+            items={
+              conflictTabs ??
+              tabs.map((tab) => ({
+                value: tab,
+                label: ARTIFACT_TAB_LABELS[tab as AssistantArtifactTab] ?? tab,
+              }))
+            }
+          />
+        ) : null}
+        {loading ? <ArtifactSkeleton /> : renderArtifactsBody(displayDocs, updating, activeTab)}
       </div>
     );
   }
@@ -606,9 +956,36 @@ export function AssistantPage() {
                     variant="tonal"
                     title={msgTurn.alertTitle}
                     description={
-                      <Text as="p" variant="body-md" className="kb-chat__bubble-text">
-                        {m.text}
-                      </Text>
+                      <div className="kb-chat__alert-body">
+                        <Text as="p" variant="body-md" className="kb-chat__bubble-text">
+                          {m.text}
+                        </Text>
+                        {index === lastAssistantIndex && !thinking ? (
+                          <div
+                            className="kb-chat__alert-actions"
+                            role="group"
+                            aria-label="Подтверждение"
+                          >
+                            <Button
+                              className="kb-chat__alert-confirm"
+                              size="md"
+                              color="warning"
+                              variant="contained"
+                              onClick={() => send('Да')}
+                            >
+                              Да
+                            </Button>
+                            <Button
+                              size="md"
+                              color="neutral"
+                              variant="tonal"
+                              onClick={() => send('Нет')}
+                            >
+                              Нет
+                            </Button>
+                          </div>
+                        ) : null}
+                      </div>
                     }
                     role="alert"
                   />
@@ -690,22 +1067,20 @@ export function AssistantPage() {
             : null}
         </div>
 
-        {hints && hints.length > 0 ? (
-          <div className="kb-assistant__hints" aria-label="Подсказки">
-            {hints.map((hint) => {
-              const confirmYes = turn.presentation === 'alert' && hint === 'Да';
-              const confirmNo = turn.presentation === 'alert' && hint === 'Нет';
-              return (
-                <Chip
-                  key={hint}
-                  size={stacked ? 'sm' : 'md'}
-                  label={hint}
-                  variant={confirmYes ? 'contained' : 'tonal'}
-                  color={confirmYes ? 'error' : confirmNo ? 'neutral' : 'primary'}
-                  onClick={() => send(hint)}
-                />
-              );
-            })}
+        {primaryCtas && primaryCtas.length > 0 ? (
+          <div className="kb-assistant__ctas" aria-label="Действия помощника">
+            {primaryCtas.map((cta, index) => (
+              <Button
+                key={cta.id}
+                size={stacked ? 'sm' : 'md'}
+                variant={index === 0 ? 'contained' : 'tonal'}
+                color="primary"
+                disabled={thinking}
+                onClick={() => runPrimaryCta(cta)}
+              >
+                {cta.label}
+              </Button>
+            ))}
           </div>
         ) : null}
 
@@ -721,7 +1096,11 @@ export function AssistantPage() {
             fullWidth
             type={stacked ? 'search' : 'text'}
             enterKeyHint={stacked ? 'send' : undefined}
-            placeholder={listening ? 'Слушаю…' : 'Уточните запрос…'}
+            placeholder={
+              listening
+                ? 'Слушаю…'
+                : currentTurn.composerPlaceholder ?? 'Уточните запрос…'
+            }
             value={draft}
             disabled={thinking}
             onChange={(e) => setDraft(e.target.value)}
@@ -760,6 +1139,26 @@ export function AssistantPage() {
             }
           />
         </form>
+
+        {hints && hints.length > 0 ? (
+          <div className="kb-assistant__suggestions" aria-label="Сценарные подсказки">
+            {hints.map((hint) => {
+              const confirmYes = currentTurn.presentation === 'alert' && hint === 'Да';
+              return (
+                <Chip
+                  key={hint}
+                  className="kb-assistant__suggestion-chip"
+                  size="xsm"
+                  label={hint}
+                  variant={confirmYes ? 'contained' : 'tonal'}
+                  color={confirmYes ? 'error' : 'neutral'}
+                  disabled={thinking}
+                  onClick={() => send(hint)}
+                />
+              );
+            })}
+          </div>
+        ) : null}
       </section>
 
       {!stacked ? (
@@ -798,9 +1197,6 @@ export function AssistantPage() {
               `Архив «выдача-${selectedDocIds.length}.zip» · ${selectedDocIds.length} файл(ов)`,
             );
             setSelectedDocIds([]);
-          }}
-          onMove={() => {
-            showToast('Мок: перемещение выбранных — в следующем контуре');
           }}
           onDelete={() => {
             if (!window.confirm(`Удалить выбранные файлы (${selectedDocIds.length})?`)) return;

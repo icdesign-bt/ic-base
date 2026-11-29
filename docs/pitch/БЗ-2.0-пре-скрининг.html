@@ -1,743 +1,390 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>База знаний 2.0 · пре-скрининг</title>
-  <style>
-    @font-face {
-      font-family: "Moscow Sans";
-      src: local("Moscow Sans Regular"), local("MoscowSansRegular");
-      font-weight: 400;
-      font-style: normal;
-    }
-    @font-face {
-      font-family: "Moscow Sans";
-      src: local("Moscow Sans Medium"), local("MoscowSans-Medium");
-      font-weight: 500;
-      font-style: normal;
-    }
-    @font-face {
-      font-family: "Moscow Sans";
-      src: local("Moscow Sans Bold"), local("MoscowSans-Bold"), local("Moscow Sans ExtraBold");
-      font-weight: 700;
-      font-style: normal;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ядро · База знаний 2.0 · пре-скрининг</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Onest:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap&subset=cyrillic" rel="stylesheet">
+<style>
+:root{
+  --paper:#F1EEE8; --ink:#0E0E10; --mute:#8C877F; --line:#D9D3C9; --ghost:#E4DFD6;
+  --ac:#7c28e3;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --D:"Unbounded",sans-serif; --T:"Onest",sans-serif; --M:"JetBrains Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--ink);overflow:hidden}
+body{-webkit-font-smoothing:antialiased;font-family:var(--T);color:var(--ink)}
+ol,ul{list-style:none;margin:0;padding:0}
+h1,h2,p{margin:0}
 
-    :root {
-      --ink: #111318;
-      --muted: #4c5059;
-      --purple: #7c28e3;
-      --purple-deep: #5a1fb0;
-      --purple-soft: #efe6fb;
-      --purple-mid: #c9a6f5;
-      --orange: #e87a2e;
-      --danger: #c62828;
-      --gray-bg: #eceaef;
-      --card: #ffffff;
-      --line: #d7d2de;
-      --design-w: 1600;
-      --design-h: 900;
-    }
+#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;margin:-450px 0 0 -800px;
+  background:var(--paper);overflow:hidden;transform:scale(var(--s,1))}
 
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      height: 100%;
-      background: #1a1625;
-      color: var(--ink);
-      font-family: "Moscow Sans", "Segoe UI", system-ui, sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
+#kicker{position:absolute;z-index:3;left:96px;top:56px;font:500 15px/22px var(--M);
+  letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+#kicker b{color:var(--ac);font-weight:700;margin-right:14px}
+#count{position:absolute;z-index:3;right:96px;bottom:44px;font:500 13px var(--M);color:var(--mute);letter-spacing:.1em}
+#hint{position:absolute;z-index:3;left:96px;bottom:44px;font:500 13px var(--M);color:var(--mute);letter-spacing:.04em}
 
-    .deck {
-      min-height: 100%;
-      display: grid;
-      place-items: center;
-      padding: 16px;
-    }
-    .stage {
-      width: min(100vw - 32px, calc((100vh - 72px) * 16 / 9));
-      aspect-ratio: 16 / 9;
-      position: relative;
-      background: #fff;
-      border-radius: 10px;
-      overflow: hidden;
-      box-shadow: 0 18px 50px rgba(0,0,0,.35);
-    }
-    .slide {
-      position: absolute;
-      inset: 0;
-      display: none;
-      background: #fff;
-    }
-    .slide.active { display: block; }
-    .slide-canvas {
-      width: 1600px;
-      height: 900px;
-      transform-origin: top left;
-      position: relative;
-      overflow: hidden;
-    }
+.slide{position:absolute;inset:0;z-index:1;visibility:hidden;padding:110px 96px 90px}
+.slide.on{visibility:visible}
+.slide .a{opacity:0;transform:translateY(18px)}
+.slide.on .a{animation:up .7s var(--ease) both;animation-delay:calc(var(--d,0)*70ms + 120ms)}
+@keyframes up{to{opacity:1;transform:none}}
 
-    .hint {
-      position: fixed;
-      left: 50%;
-      bottom: 14px;
-      transform: translateX(-50%);
-      color: #b7b0c2;
-      font-size: 13px;
-      letter-spacing: .02em;
-    }
-    .nav {
-      position: fixed;
-      right: 18px;
-      bottom: 12px;
-      display: flex;
-      gap: 8px;
-    }
-    .nav button {
-      width: 40px;
-      height: 40px;
-      border: 0;
-      border-radius: 10px;
-      background: #2b2438;
-      color: #fff;
-      font-size: 18px;
-      cursor: pointer;
-    }
+.ac{color:var(--ac)}
+.mute{color:var(--mute)}
 
-    /* ——— Slide 1: Cover ——— */
-    .cover {
-      background:
-        linear-gradient(105deg, #fff 0 52%, transparent 52.2%),
-        url("assets/cover-moscow.png") right center / cover no-repeat;
-    }
-    .cover::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background:
-        radial-gradient(ellipse 50% 80% at 78% 50%, rgba(124,40,227,.28), transparent 70%),
-        linear-gradient(105deg, #fff 0 51.5%, rgba(20,10,40,.18) 62%, transparent 78%);
-      pointer-events: none;
-    }
-    .cover-inner {
-      position: relative;
-      z-index: 1;
-      height: 100%;
-      padding: 56px 64px 48px;
-      display: flex;
-      flex-direction: column;
-      max-width: 860px;
-    }
-    .cover-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 24px;
-      margin-bottom: 56px;
-    }
-    .cover-city {
-      font-size: 18px;
-      font-weight: 500;
-      color: var(--muted);
-      letter-spacing: .04em;
-    }
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      padding: 10px 18px;
-      border-radius: 999px;
-      background: var(--purple);
-      color: #fff;
-      font-size: 14px;
-      font-weight: 700;
-      letter-spacing: .06em;
-      text-transform: uppercase;
-    }
-    .date-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 28px;
-      font-size: 20px;
-      color: var(--ink);
-    }
-    .box {
-      width: 22px;
-      height: 22px;
-      border: 2px solid var(--ink);
-      border-radius: 4px;
-      flex: 0 0 auto;
-    }
-    .cover h1 {
-      margin: 0 0 36px;
-      font-size: 56px;
-      line-height: 1.12;
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      max-width: 14ch;
-    }
-    .cover-points {
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-      margin-bottom: auto;
-      max-width: 620px;
-    }
-    .cover-point {
-      display: flex;
-      gap: 14px;
-      align-items: flex-start;
-      font-size: 20px;
-      line-height: 1.4;
-      font-weight: 400;
-      color: var(--ink);
-    }
-    .cover-author {
-      margin-top: 40px;
-      font-size: 18px;
-      color: var(--muted);
-    }
-    .cover-foot {
-      margin-top: 28px;
-      width: 280px;
-      height: 56px;
-      border: 1.5px solid var(--line);
-      border-radius: 8px;
-    }
+.hero{font:800 78px/.98 var(--D);letter-spacing:-.045em;max-width:1400px}
+.sub{margin-top:28px;font:500 26px/1.4 var(--T);color:var(--mute);max-width:1100px}
+.lead{margin-top:16px;font:500 24px/1.4 var(--T);color:var(--mute);max-width:1200px}
+.h1{font:700 52px/1.05 var(--D);letter-spacing:-.04em;max-width:1400px}
+.h1.sm{font-size:44px}
 
-    /* ——— Slide 2: Problem ——— */
-    .problem {
-      padding: 40px 48px 28px 56px;
-      display: grid;
-      grid-template-columns: 1fr 400px;
-      grid-template-rows: auto auto minmax(0, 1fr);
-      gap: 18px 28px;
-      height: 100%;
-    }
-    .eyebrow {
-      grid-column: 1 / -1;
-      color: var(--purple);
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-    }
-    .problem h1 {
-      grid-column: 1 / -1;
-      margin: 0;
-      font-size: 36px;
-      line-height: 1.2;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      max-width: 28ch;
-    }
-    .problem-main {
-      grid-column: 1;
-      grid-row: 3;
-      background: var(--gray-bg);
-      border-radius: 20px;
-      padding: 28px 28px 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-      min-height: 0;
-    }
-    .problem-main h2 {
-      margin: 0;
-      font-size: 22px;
-      font-weight: 700;
-    }
-    .flow {
-      display: grid;
-      grid-template-columns: 1fr 240px;
-      gap: 16px;
-      align-items: stretch;
-      flex: 1;
-      min-height: 0;
-    }
-    .steps {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .step {
-      display: grid;
-      grid-template-columns: 44px 1fr;
-      gap: 14px;
-      align-items: start;
-      background: #fff;
-      border-radius: 14px;
-      padding: 14px 16px;
-      border: 1px solid transparent;
-    }
-    .step--place {
-      border-color: var(--orange);
-      box-shadow: inset 3px 0 0 var(--orange);
-    }
-    .step-num {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      background: var(--purple-soft);
-      color: var(--purple);
-      display: grid;
-      place-items: center;
-      font-weight: 700;
-      font-size: 16px;
-    }
-    .step--place .step-num {
-      background: #ffe8d6;
-      color: #b84f00;
-    }
-    .step p {
-      margin: 0;
-      font-size: 17px;
-      line-height: 1.35;
-      color: var(--ink);
-    }
-    .bypass {
-      background: #fff;
-      border: 1.5px solid var(--line);
-      border-radius: 14px;
-      padding: 16px;
-      font-size: 15px;
-      line-height: 1.4;
-      color: var(--muted);
-      align-self: stretch;
-    }
-    .bypass strong {
-      display: block;
-      color: var(--ink);
-      margin-bottom: 8px;
-      font-size: 14px;
-      letter-spacing: .04em;
-      text-transform: uppercase;
-    }
-    .callouts {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-    }
-    .callout {
-      background: #fff;
-      border-radius: 14px;
-      padding: 16px 18px;
-      border-left: 4px solid var(--purple);
-    }
-    .callout--danger { border-left-color: var(--danger); }
-    .callout h3 {
-      margin: 0 0 8px;
-      font-size: 16px;
-      font-weight: 700;
-    }
-    .callout p {
-      margin: 0;
-      font-size: 15px;
-      line-height: 1.4;
-      color: var(--ink);
-    }
-    .assess {
-      grid-column: 2;
-      grid-row: 3;
-      background: linear-gradient(160deg, var(--purple) 0%, var(--purple-deep) 100%);
-      border-radius: 20px;
-      padding: 28px 26px;
-      color: #fff;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      min-height: 0;
-      align-self: stretch;
-    }
-    .assess h2 {
-      margin: 0;
-      font-size: 24px;
-      font-weight: 700;
-      color: #fff;
-    }
-    .assess p {
-      margin: 0;
-      font-size: 17px;
-      line-height: 1.45;
-      color: #fff;
-      opacity: .96;
-    }
-    .page {
-      position: absolute;
-      right: 40px;
-      bottom: 22px;
-      font-size: 16px;
-      color: var(--muted);
-      font-weight: 500;
-    }
-    .problem .page { color: var(--muted); }
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:36px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:36px;margin-top:36px}
+.grid4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:24px;margin-top:32px}
 
-    /* ——— Slide 3: Solution ——— */
-    .solution {
-      display: grid;
-      grid-template-rows: 1.05fr 0.95fr;
-      height: 100%;
-    }
-    .sol-top {
-      background: linear-gradient(135deg, #6a1fd0 0%, #7c28e3 45%, #5318a8 100%);
-      color: #fff;
-      padding: 36px 48px 28px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-    .sol-top .eyebrow { color: rgba(255,255,255,.85); }
-    .sol-top h1 {
-      margin: 0;
-      font-size: 32px;
-      line-height: 1.2;
-      font-weight: 700;
-      max-width: 28ch;
-      color: #fff;
-    }
-    .audience {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      background: rgba(255,255,255,.18);
-      border-radius: 14px;
-      padding: 14px 18px;
-      font-size: 17px;
-      line-height: 1.35;
-      color: #fff;
-      max-width: 980px;
-    }
-    .audience .mark {
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
-      background: rgba(255,255,255,.35);
-      flex: 0 0 auto;
-    }
-    .trio {
-      display: grid;
-      grid-template-columns: 1fr 28px 1fr 28px 1fr;
-      gap: 0 10px;
-      align-items: stretch;
-      margin-top: 4px;
-    }
-    .trio-card {
-      background: #fff;
-      color: var(--ink);
-      border-radius: 16px;
-      padding: 18px 18px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      min-height: 148px;
-    }
-    .trio-card header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-    .trio-card h3 {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 700;
-      color: var(--purple);
-      letter-spacing: .02em;
-      text-transform: uppercase;
-    }
-    .trio-card .tick {
-      width: 16px;
-      height: 16px;
-      border: 1.5px solid var(--line);
-      border-radius: 3px;
-    }
-    .trio-card p {
-      margin: 0;
-      font-size: 16px;
-      line-height: 1.35;
-      color: var(--ink);
-    }
-    .trio-arrow {
-      display: grid;
-      place-items: center;
-      color: rgba(255,255,255,.9);
-      font-size: 28px;
-      font-weight: 300;
-    }
-    .sol-bottom {
-      background: var(--gray-bg);
-      padding: 24px 48px 36px;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 16px;
-      align-content: start;
-    }
-    .fact {
-      background: #fff;
-      border-radius: 16px;
-      padding: 18px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      min-height: 220px;
-      border-top: 4px solid var(--line);
-    }
-    .fact:nth-child(1) { border-top-color: #8a8494; }
-    .fact:nth-child(2) { border-top-color: var(--purple); }
-    .fact:nth-child(3) { border-top-color: #c9a227; }
-    .fact:nth-child(4) { border-top-color: var(--ink); }
-    .fact h3 {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 700;
-      line-height: 1.3;
-    }
-    .fact:nth-child(1) h3 { color: #5c5668; }
-    .fact:nth-child(2) h3 { color: var(--purple); }
-    .fact:nth-child(3) h3 { color: #9a6700; }
-    .fact:nth-child(4) h3 { color: var(--ink); }
-    .fact p {
-      margin: 0;
-      font-size: 15px;
-      line-height: 1.4;
-      color: var(--ink);
-    }
-    .solution .page { color: rgba(17,19,24,.55); }
+.card-t{font:600 24px/1.3 var(--T);letter-spacing:-.02em}
+.card-d{margin-top:12px;font:500 18px/1.4 var(--T);color:var(--mute)}
+.num{font:700 72px/.9 var(--D);letter-spacing:-.06em}
+.lbl{margin-top:10px;font:600 22px var(--T)}
+.meta{margin-top:8px;font:500 15px var(--M);color:var(--mute);letter-spacing:.02em}
 
-    /* Print / PDF: one slide per landscape page */
-    @media print {
-      html, body {
-        background: #fff;
-        height: auto;
-        overflow: visible;
-      }
-      .hint, .nav { display: none !important; }
-      .deck {
-        display: block;
-        padding: 0;
-        min-height: 0;
-      }
-      .stage {
-        width: 1600px;
-        height: auto;
-        aspect-ratio: auto;
-        border-radius: 0;
-        box-shadow: none;
-        overflow: visible;
-      }
-      .slide {
-        display: block !important;
-        position: relative;
-        width: 1600px;
-        height: 900px;
-        page-break-after: always;
-        break-after: page;
-      }
-      .slide:last-child {
-        page-break-after: auto;
-        break-after: auto;
-      }
-      .slide-canvas {
-        transform: none !important;
-      }
-      @page {
-        size: 1600px 900px;
-        margin: 0;
-      }
-    }
-  </style>
+.pill{display:inline-block;font:700 14px var(--M);letter-spacing:.08em;text-transform:uppercase;
+  color:var(--ac);margin-bottom:10px}
+
+.bar{width:80px;height:8px;background:var(--ac);margin:28px 0 0;border-radius:2px}
+
+.col3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:36px;margin-top:40px}
+.col3 h3{font:700 28px/1.1 var(--D);letter-spacing:-.03em;margin-bottom:14px}
+.col3 p{font:500 18px/1.4 var(--T);color:var(--mute)}
+.col3 ul{margin-top:14px}
+.col3 li{font:600 18px/1.35 var(--T);margin-bottom:10px}
+
+.now{border-left:4px solid var(--ac);padding-left:22px}
+.next{border-left:4px solid var(--ink);padding-left:22px}
+.later{border-left:4px solid var(--line);padding-left:22px}
+
+.pain-item{padding:18px 0;border-bottom:1px solid var(--line)}
+.pain-item .t{font:600 24px/1.2 var(--T);letter-spacing:-.02em}
+.pain-item .d{margin-top:8px;font:500 18px/1.4 var(--T);color:var(--mute)}
+
+.block-label{font:500 14px var(--M);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.proposal{margin-top:12px;font:600 26px/1.3 var(--T);letter-spacing:-.02em}
+.proposal-how{margin-top:14px;font:500 18px/1.4 var(--T);color:var(--mute)}
+
+.flow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:28px;margin-top:36px}
+.flow-step{padding-top:18px;border-top:2px solid var(--ink)}
+.flow-step.place{border-top-color:var(--ac)}
+.flow-n{font:700 14px var(--M);letter-spacing:.08em;color:var(--ac);margin-bottom:12px}
+.flow-t{font:600 22px/1.3 var(--T)}
+
+.trio{display:grid;grid-template-columns:1fr 40px 1fr 40px 1fr;gap:0;align-items:stretch;margin-top:36px}
+.trio-card{padding:22px 24px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--paper) 70%,#fff)}
+.trio-card h3{font:700 14px var(--M);letter-spacing:.08em;text-transform:uppercase;color:var(--ac);margin-bottom:12px}
+.trio-card p{font:600 20px/1.35 var(--T)}
+.trio-arrow{display:grid;place-items:center;font:700 28px var(--D);color:var(--mute)}
+
+.fact{padding:18px 0;border-bottom:1px solid var(--line)}
+.fact:last-child{border-bottom:0}
+.fact h3{font:700 14px var(--M);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:8px}
+.fact p{font:600 20px/1.35 var(--T)}
+
+.thesis{margin-top:28px;max-width:1400px}
+.thesis li{display:grid;grid-template-columns:36px 1fr;gap:18px;align-items:start;
+  margin-bottom:16px;font:500 22px/1.35 var(--T)}
+.thesis li i{font:700 16px var(--M);font-style:normal;color:var(--ac);padding-top:4px}
+.thesis li b{font-weight:600}
+.thesis li span{display:block;margin-top:4px;font:500 17px/1.35 var(--T);color:var(--mute);font-weight:500}
+
+.q{margin-top:20px}
+.q li{display:grid;grid-template-columns:36px 1fr auto;gap:16px;align-items:center;
+  margin-bottom:12px;padding:12px 0;border-bottom:1px solid var(--line);
+  font:500 20px/1.3 var(--T)}
+.q li i{font:700 16px var(--M);font-style:normal;color:var(--ac)}
+.ans{display:flex;gap:8px;flex:0 0 auto}
+.ans span{display:inline-block;min-width:72px;text-align:center;padding:8px 12px;
+  border:1.5px solid var(--line);border-radius:6px;font:600 15px var(--M);
+  letter-spacing:.04em;color:var(--mute);background:transparent}
+.ans span.y{border-color:var(--ac);color:var(--ac)}
+.ans span.n{border-color:var(--ink);color:var(--ink)}
+.ans span.l{border-color:var(--line);color:var(--mute)}
+
+.author{margin-top:40px;font:500 18px/1.4 var(--T);color:var(--mute)}
+
+@media print{
+  html,body{background:#fff;overflow:visible;height:auto}
+  #stage{position:relative;left:0;top:0;margin:0;transform:none;width:100%;height:auto;
+    page-break-after:always;overflow:visible}
+  .slide{position:relative;visibility:visible!important;page-break-after:always;
+    min-height:900px;opacity:1}
+  .slide .a{opacity:1;transform:none;animation:none}
+  #hint{display:none}
+}
+</style>
 </head>
 <body>
-  <div class="deck">
-    <div class="stage" id="stage">
+<div id="stage">
+  <div id="kicker"><b>01</b> Титул</div>
+  <div id="count">01 / 11</div>
+  <!-- 01 -->
+  <section class="slide on" data-k="Титул">
+    <p class="pill a" style="--d:0">Stand Up · нояб. 2026</p>
+    <h1 class="hero a" style="--d:1">Ядро.<br>Новая База знаний</h1>
+    <p class="sub a" style="--d:3">Одно место для файлов, поиска и ответов.</p>
+    <div class="bar a" style="--d:4"></div>
+    <p class="author a" style="--d:5">Курылев Константин · Руководитель продуктового офиса · Управление цифрового развития</p>
+  </section>
 
-      <!-- 1. Cover -->
-      <section class="slide active" data-slide="1">
-        <div class="slide-canvas cover">
-          <div class="cover-inner">
-            <div class="cover-top">
-              <div class="cover-city">Москва | 2026</div>
-              <div class="pill">Пре-скрининг / продуктовый митап</div>
-            </div>
-            <div class="date-row">
-              <span class="box" aria-hidden="true"></span>
-              <span>Пре-скрининг · нояб. 2026</span>
-            </div>
-            <h1>База знаний 2.0<br />Единый источник знаний ИЦ:<br />файлы, смысл, чат и встречи</h1>
-            <div class="cover-points">
-              <div class="cover-point">
-                <span class="box" aria-hidden="true"></span>
-                <span>Для сотрудников ИЦ — находить актуальную версию и смысл из документов и встреч в одном месте</span>
-              </div>
-              <div class="cover-point">
-                <span class="box" aria-hidden="true"></span>
-                <span>Пилот: «нашёл с первого раза» на корпусе Инновационной столицы + сценарий доступов</span>
-              </div>
-            </div>
-            <div class="cover-author">Курылев Константин · продуктовый дизайн · Управление дизайна</div>
-            <div class="cover-foot" aria-hidden="true"></div>
-          </div>
-          <div class="page">1 / 3</div>
-        </div>
-      </section>
-
-      <!-- 2. Problem -->
-      <section class="slide" data-slide="2">
-        <div class="slide-canvas problem">
-          <div class="eyebrow">01 — Контекст и проблема</div>
-          <h1>Сложно быстро найти актуальную версию: много файлов, поиск по именам и папкам, знание уезжает в личные чаты</h1>
-
-          <div class="problem-main">
-            <h2>Как это происходит сейчас</h2>
-            <div class="flow">
-              <div class="steps">
-                <div class="step">
-                  <div class="step-num">1</div>
-                  <p>Нужен документ или ответ по проекту / инициативе</p>
-                </div>
-                <div class="step">
-                  <div class="step-num">2</div>
-                  <p>Ищет в icknowledge по папкам и названиям, скачивает пачку «на всякий случай», доспрашивает коллег в личных чатах</p>
-                </div>
-                <div class="step step--place">
-                  <div class="step-num">3</div>
-                  <p>В текущей Базе знаний (icknowledge) и в личных чатах</p>
-                </div>
-              </div>
-              <aside class="bypass">
-                <strong>Обход</strong>
-                Папки в icknowledge → скачать пачку → открыть локально; пересылка файлов и ответов в личных чатах. Цикл повторяется при каждом новом запросе.
-              </aside>
-            </div>
-            <div class="callouts">
-              <div class="callout callout--danger">
-                <h3>Последствия</h3>
-                <p>Потеря времени, копии в чатах, риск устаревшей версии, скачивания «вслепую» без предпросмотра</p>
-              </div>
-              <div class="callout">
-                <h3>Почему сейчас</h3>
-                <p>Базу знаний нужно развивать; ОС Стратегии: поиск по содержимому и предпросмотр — главная боль</p>
-              </div>
-            </div>
-          </div>
-
-          <aside class="assess">
-            <h2>Предварительная оценка</h2>
-            <p>Масштаб: десятки тысяч файлов, сотни сотрудников. Оценка пользователей — «скачиваю десяток», повторный обход папок (ОС Стратегия, нояб. 2026).</p>
-            <p>Гипотеза: сократить шаги до нужного файла ≥2× на целевых сценариях.</p>
-          </aside>
-
-          <div class="page">2 / 3</div>
-        </div>
-      </section>
-
-      <!-- 3. Solution -->
-      <section class="slide" data-slide="3">
-        <div class="slide-canvas solution">
-          <div class="sol-top">
-            <div class="eyebrow">02 — Предлагаемое решение</div>
-            <h1>Обновить Базу знаний: поиск по смыслу, предпросмотр, ИИ-чат с цитатами и знания из встреч — в одном месте</h1>
-            <div class="audience">
-              <span class="mark" aria-hidden="true"></span>
-              <span>Для сотрудников ИЦ (фокус Аппарат / Стратегия / HR / продакты): один вход вместо обхода папок и личных чатов</span>
-            </div>
-            <div class="trio">
-              <article class="trio-card">
-                <header>
-                  <h3>Пользователь</h3>
-                  <span class="tick" aria-hidden="true"></span>
-                </header>
-                <p>Задаёт вопрос по смыслу или в чате; смотрит предпросмотр; открывает знание из встречи</p>
-              </article>
-              <div class="trio-arrow" aria-hidden="true">→</div>
-              <article class="trio-card">
-                <header>
-                  <h3>Механизм</h3>
-                  <span class="tick" aria-hidden="true"></span>
-                </header>
-                <p>Ищет по смыслу с учётом доступов; отвечает с цитатами из документов; сохраняет итог встречи как находимую карточку</p>
-              </article>
-              <div class="trio-arrow" aria-hidden="true">→</div>
-              <article class="trio-card">
-                <header>
-                  <h3>Результат</h3>
-                  <span class="tick" aria-hidden="true"></span>
-                </header>
-                <p>Нашёл нужное с первого раза; видит только доступное; понял файл без лишнего скачивания</p>
-              </article>
-            </div>
-          </div>
-          <div class="sol-bottom">
-            <article class="fact">
-              <h3>Проверенные альтернативы</h3>
-              <p>As is: icknowledge — хранение и поиск по именам/папкам; ответы и копии файлов — в личных чатах. Этого мало для «нашёл с первого раза»</p>
-            </article>
-            <article class="fact">
-              <h3>Что можно переиспользовать</h3>
-              <p>Опереться: текущая База знаний как оболочка; уже существующие наработки по умному поиску, чату и транскрибации — встраиваем в БЗ, не собираем как отдельные продукты</p>
-            </article>
-            <article class="fact">
-              <h3>Проверяемое преимущество</h3>
-              <p>Отличие в пилоте: разные формулировки → одна выдача; предпросмотр до скачивания; доступы меняют выдачу и ответы чата</p>
-            </article>
-            <article class="fact">
-              <h3>Границы инициативы</h3>
-              <p>Не обещаем сейчас: прод-LLM и индексацию «как есть», админку прав/SSO, полную замену icknowledge, оценку инфраструктуры</p>
-            </article>
-          </div>
-          <div class="page">3 / 3</div>
-        </div>
-      </section>
-
+  <!-- 02 -->
+  <section class="slide" data-k="Контекст">
+    <p class="pill a" style="--d:0">Проблема</p>
+    <h1 class="h1 a" style="--d:1">Нужный файл<br>искать долго</h1>
+    <p class="lead a" style="--d:2">Файлов больше 21 тысячи. Поиск ищет по имени файла, а не по смыслу. Запросы на документы уходят в личку.</p>
+    <div class="flow a" style="--d:3">
+      <div class="flow-step">
+        <div class="flow-n">01 · Нужно</div>
+        <div class="flow-t">Документ или ответ по проекту</div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-n">02 · Как ищут</div>
+        <div class="flow-t">Открывают папки, качают пачку файлов, спрашивают коллег в чате</div>
+      </div>
+      <div class="flow-step place">
+        <div class="flow-n">03 · Что не так</div>
+        <div class="flow-t">Тратится время. Легко перепутать версии.</div>
+      </div>
     </div>
-  </div>
+  </section>
 
-  <div class="hint">← → или пробел · F — полный экран · P — печать/PDF</div>
-  <div class="nav">
-    <button type="button" id="prev" aria-label="Назад">←</button>
-    <button type="button" id="next" aria-label="Вперёд">→</button>
-  </div>
+  <!-- 03 -->
+  <section class="slide" data-k="Почему сейчас">
+    <p class="pill a" style="--d:0">Проблема</p>
+    <h1 class="h1 a" style="--d:1">Что говорят люди<br>и почему сейчас</h1>
+    <div style="margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:0 56px">
+      <div class="pain-item a" style="--d:2">
+        <div class="t">«Скачиваю десяток»</div>
+        <div class="d">Чтобы понять, где нужный файл.</div>
+      </div>
+      <div class="pain-item a" style="--d:3">
+        <div class="t">Нельзя посмотреть до скачивания</div>
+        <div class="d">Слайды и PDF качают вслепую.</div>
+      </div>
+      <div class="pain-item a" style="--d:4">
+        <div class="t">ИИ уже есть — но отдельно</div>
+        <div class="d">Умный поиск, чат и запись встреч уже имеют рабочие прототипы.</div>
+      </div>
+      <div class="pain-item a" style="--d:5">
+        <div class="t">Базу нельзя не развивать</div>
+        <div class="d">Большинство сотрудников пользуются ей каждый день. Цель перезапуска — вдвое меньше шагов до нужного файла и ИИ-ориентированность.</div>
+      </div>
+    </div>
+  </section>
 
-  <script>
-    const slides = [...document.querySelectorAll('.slide')];
-    const stage = document.getElementById('stage');
-    const DESIGN_W = 1600;
-    let i = 0;
+  <!-- 04 -->
+  <section class="slide" data-k="Решение">
+    <p class="pill a" style="--d:0">Решение</p>
+    <h1 class="h1 sm a" style="--d:1">Простой сценарий.<br>Спросил — нашёл — открыл</h1>
+    <div class="trio a" style="--d:2;margin-top:48px">
+      <article class="trio-card">
+        <h3>Человек</h3>
+        <p>Пишет вопрос обычными словами. Смотрит файл до скачивания</p>
+      </article>
+      <div class="trio-arrow" aria-hidden="true">→</div>
+      <article class="trio-card">
+        <h3>Система</h3>
+        <p>Ищет по смыслу. Отвечает со ссылками на файлы. Показывает только то, к чему есть доступ</p>
+      </article>
+      <div class="trio-arrow" aria-hidden="true">→</div>
+      <article class="trio-card">
+        <h3>Итог</h3>
+        <p>Нужное нашлось с первой попытки. Без лишних скачиваний и копий в чатах</p>
+      </article>
+    </div>
+  </section>
 
-    function fitCanvas() {
-      const scale = stage.clientWidth / DESIGN_W;
-      document.querySelectorAll('.slide-canvas').forEach((el) => {
-        el.style.transform = `scale(${scale})`;
-      });
-    }
+  <!-- 05 -->
+  <section class="slide" data-k="Каркас">
+    <p class="pill a" style="--d:0">Решение</p>
+    <h1 class="h1 a" style="--d:1">Не новый сервис.<br>Собираем то, что уже есть</h1>
+    <div style="margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:0 56px">
+      <div class="pain-item a" style="--d:2">
+        <div class="t">21 000+ документов</div>
+        <div class="d">Это биг-дата контекста и рабочих материалов ИЦ.</div>
+      </div>
+      <div class="pain-item a" style="--d:3">
+        <div class="t">ИИ-наработки Больших данных</div>
+        <div class="d">Сердце новой Базы знаний.</div>
+      </div>
+      <div class="pain-item a" style="--d:4">
+        <div class="t">Поэтапная реализация</div>
+        <div class="d">Параллельно с текущей Базой знаний.</div>
+      </div>
+      <div class="pain-item a" style="--d:5">
+        <div class="t">Ресурсы на разработку</div>
+        <div class="d">Значительно ниже, чем были в начале 2026 года.</div>
+      </div>
+    </div>
+  </section>
 
-    function show(n) {
-      i = (n + slides.length) % slides.length;
-      slides.forEach((s, idx) => s.classList.toggle('active', idx === i));
-      fitCanvas();
-    }
+  <!-- 06 · placeholder for live demo -->
+  <section class="slide" data-k="Демо">
+    <p class="pill a" style="--d:0">Образ результата</p>
+    <h1 class="h1 a" style="--d:1">Демо образа результата</h1>
+  </section>
 
-    document.getElementById('prev').onclick = () => show(i - 1);
-    document.getElementById('next').onclick = () => show(i + 1);
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
-        e.preventDefault(); show(i + 1);
-      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
-        e.preventDefault(); show(i - 1);
-      } else if (e.key === 'f' || e.key === 'F') {
-        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+  <!-- 07 -->
+  <section class="slide" data-k="Мобильный опыт">
+    <p class="pill a" style="--d:0">Образ результата</p>
+    <h1 class="h1 a" style="--d:1">Мобильный опыт</h1>
+    <ol class="thesis a" style="--d:2">
+      <li><i>01</i><div><b>Сканирование документа</b><span>Сфотографировал — сразу сохранил в Базу.</span></div></li>
+      <li><i>02</i><div><b>Выездная встреча</b><span>Запись результатов и ИИ-анализ для фиксации.</span></div></li>
+      <li><i>03</i><div><b>Подпись документа</b><span>Подписать с телефона, без возврата к ноутбуку.</span></div></li>
+      <li><i>04</i><div><b>Поиск и ссылка «на ходу»</b><span>Быстро найти файл и отправить ссылку.</span></div></li>
+      <li><i>05</i><div><b>Из мессенджера в Базу</b><span>Сохранить документ из чата одним действием.</span></div></li>
+    </ol>
+  </section>
+
+  <!-- 08 -->
+  <section class="slide" data-k="Сценарии">
+    <p class="pill a" style="--d:0">Образ результата</p>
+    <h1 class="h1 a" style="--d:1">Что ещё можно<br>на ИИ-слое</h1>
+    <p class="lead a" style="--d:2">В демо этого нет. В образе результата такие сценарии уже заложены.</p>
+    <ol class="thesis a" style="--d:3">
+      <li><i>01</i><div><b>Генератор презентаций</b><span>Черновик слайдов по тексту и таблицам в стиле ИЦ.</span></div></li>
+      <li><i>02</i><div><b>Аналитика использования</b><span>Какие файлы ищут, что скачивают, где застревают.</span></div></li>
+      <li><i>03</i><div><b>Авторазметка и теги</b><span>ИИ помогает классифицировать материалы без ручной рутины.</span></div></li>
+      <li><i>04</i><div><b>Сборка пакета по запросу</b><span>Не один файл, а готовый набор документов под задачу.</span></div></li>
+      <li><i>05</i><div><b>Проверка документов</b><span>Расхождения в цифрах, датах и версиях до отправки.</span></div></li>
+    </ol>
+  </section>
+
+  <!-- 08 -->
+  <section class="slide" data-k="Фазы">
+    <p class="pill a" style="--d:0">Реализация</p>
+    <h1 class="h1 a" style="--d:1">Фазы и техническая<br>проработка</h1>
+    <p class="lead a" style="--d:2">Предварительный анализ с техлидом уже сделан.</p>
+    <ol class="thesis a" style="--d:3">
+      <li><i>01</i><div><b>Встреча с командой Саши Мадумарова</b><span>Изучили возможности ИИ-хаба и его функциональность.</span></div></li>
+      <li><i>02</i><div><b>Первая версия</b><span>Базовый набор: поиск, просмотр, чат, привычная работа с файлами.</span></div></li>
+      <li><i>03</i><div><b>Параллельный запуск</b><span>Новая База растёт рядом со старой и постепенно её заменяет.</span></div></li>
+      <li><i>04</i><div><b>Дальше по фазам</b><span>Наращиваем ИИ-сценарии по мере готовности данных и инфраструктуры.</span></div></li>
+    </ol>
+  </section>
+
+  <!-- 09 -->
+  <section class="slide" data-k="Согласование">
+    <p class="pill a" style="--d:0">Стратегия</p>
+    <h1 class="h1 a" style="--d:1">Согласование</h1>
+    <div class="grid2 a" style="--d:2;margin-top:40px">
+      <div>
+        <div class="block-label">Вектор</div>
+        <p class="proposal">Направление по Базе знаний выбрано верно.</p>
+        <p class="proposal-how">Одна точка входа к файлам и ИИ-наработкам ИЦ вместо разрозненных сервисов.</p>
+      </div>
+      <div>
+        <div class="block-label">Карта 2027</div>
+        <p class="proposal">Добавить Базу знаний как страт-проект в карту 27-го года.</p>
+        <p class="proposal-how">Зафиксировать приоритет и контур развития на следующий год.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide" data-k="Запрос">
+    <p class="pill a" style="--d:0">Запрос</p>
+    <h1 class="h1 a" style="--d:1">Нужны ваши ответы</h1>
+    <p class="lead a" style="--d:1">Да · нет · потом</p>
+    <ol class="q a" style="--d:2">
+      <li>
+        <i>01</i>
+        <span>Идём готовить пилот дальше?</span>
+        <div class="ans"><span class="y">Да</span><span class="n">Нет</span><span class="l">Потом</span></div>
+      </li>
+      <li>
+        <i>02</i>
+        <span>Ок собрать поиск и чат внутри новой Базы знаний?</span>
+        <div class="ans"><span class="y">Да</span><span class="n">Нет</span><span class="l">Потом</span></div>
+      </li>
+      <li>
+        <i>03</i>
+        <span>Первый замер — на файлах «Инновационной столицы»?</span>
+        <div class="ans"><span class="y">Да</span><span class="n">Нет</span><span class="l">Потом</span></div>
+      </li>
+      <li>
+        <i>04</i>
+        <span>Штат, серверы и замену старой Базы сегодня не обсуждаем?</span>
+        <div class="ans"><span class="y">Да</span><span class="n">Нет</span><span class="l">Потом</span></div>
+      </li>
+      <li>
+        <i>05</i>
+        <span>Добавляем Базу знаний как страт-проект в карту 2027?</span>
+        <div class="ans"><span class="y">Да</span><span class="n">Нет</span><span class="l">Потом</span></div>
+      </li>
+    </ol>
+  </section>
+</div>
+
+<script>
+(function(){
+  const slides=[...document.querySelectorAll('.slide')];
+  const kicker=document.getElementById('kicker');
+  const count=document.getElementById('count');
+  const stage=document.getElementById('stage');
+  let i=0;
+
+  function fit(){
+    const s=Math.min(window.innerWidth/1600, window.innerHeight/900);
+    stage.style.setProperty('--s', s);
+  }
+  function go(n){
+    slides[i].classList.remove('on');
+    i=(n+slides.length)%slides.length;
+    slides[i].classList.add('on');
+    const k=slides[i].dataset.k||'';
+    const num=String(i+1).padStart(2,'0');
+    kicker.innerHTML='<b>'+num+'</b> '+k.replace(/^\d+\s*/,'');
+    count.textContent=num+' / '+String(slides.length).padStart(2,'0');
+  }
+  window.addEventListener('resize',fit);
+  window.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();go(i+1)}
+    if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(i-1)}
+    if(e.key==='f'||e.key==='F'||e.key==='F11'){
+      if(e.key!=='F11'){e.preventDefault();
+        if(!document.fullscreenElement) document.documentElement.requestFullscreen?.();
         else document.exitFullscreen?.();
-      } else if (e.key === 'p' || e.key === 'P') {
-        window.print();
-      } else if (e.key === 'Home') show(0);
-      else if (e.key === 'End') show(slides.length - 1);
-    });
-    window.addEventListener('resize', fitCanvas);
-    if (document.fonts?.ready) document.fonts.ready.then(fitCanvas);
-    fitCanvas();
-  </script>
+      }
+    }
+    if(e.key==='Home'){e.preventDefault();go(0)}
+    if(e.key==='End'){e.preventDefault();go(slides.length-1)}
+  });
+  // ?slide=N — только этот слайд (для PDF-экспорта)
+  const params=new URLSearchParams(location.search);
+  const only=params.get('slide');
+  if(only!=null){
+    const n=Math.max(0, Math.min(slides.length-1, parseInt(only,10)||0));
+    slides.forEach((s,idx)=>s.classList.toggle('on', idx===n));
+    document.getElementById('kicker').style.display='none';
+    document.getElementById('count').style.display='none';
+    stage.style.setProperty('--s','1');
+    stage.style.left='0';
+    stage.style.top='0';
+    stage.style.margin='0';
+    document.documentElement.style.background='var(--paper)';
+    document.body.style.background='var(--paper)';
+    document.body.style.overflow='hidden';
+    return;
+  }
+
+  fit();
+  go(0);
+})();
+</script>
 </body>
 </html>

@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Бриф для Тани — нарезка US База знаний 2.0</title>
+  <style>
+    :root {
+      --ink: #111318;
+      --muted: #5a5f6a;
+      --line: #e3e1e7;
+      --bg: #f6f5f8;
+      --card: #fff;
+      --accent: #5a1fb0;
+      --p0: #c62828;
+      --p1: #e87a2e;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Helvetica Neue", Helvetica, Arial, "Segoe UI", sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+    article {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 36px 40px 48px;
+      box-shadow: 0 8px 28px rgba(17,19,24,.06);
+    }
+    h1 {
+      margin: 0 0 16px;
+      font-size: 26px;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+    h2 {
+      margin: 36px 0 12px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+      font-size: 18px;
+      letter-spacing: -0.01em;
+    }
+    h2:first-of-type { border-top: 0; padding-top: 0; }
+    h3 {
+      margin: 22px 0 10px;
+      font-size: 15px;
+      color: var(--accent);
+    }
+    p { margin: 0 0 12px; }
+    ul, ol { margin: 0 0 14px; padding-left: 1.35em; }
+    li { margin: 0 0 6px; }
+    hr {
+      border: 0;
+      border-top: 1px solid var(--line);
+      margin: 24px 0;
+    }
+    strong { font-weight: 700; }
+    a {
+      color: var(--accent);
+      text-decoration: none;
+      word-break: break-word;
+    }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88em;
+      background: #f0eef4;
+      padding: 0.1em 0.35em;
+      border-radius: 4px;
+    }
+    .meta p { margin: 0 0 4px; color: var(--muted); }
+    .meta strong { color: var(--ink); }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin: 0 0 16px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      line-height: 1.4;
+    }
+    th, td {
+      border-bottom: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+      padding: 10px 12px;
+      vertical-align: top;
+      text-align: left;
+    }
+    th:last-child, td:last-child { border-right: 0; }
+    tr:last-child td { border-bottom: 0; }
+    th {
+      background: #f3f1f6;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    tbody tr:nth-child(even) td { background: #fafafb; }
+    .note {
+      background: #efe6fb;
+      border-left: 4px solid var(--accent);
+      padding: 12px 14px;
+      border-radius: 0 8px 8px 0;
+      margin: 12px 0 16px;
+    }
+    @media print {
+      body { background: #fff; }
+      .wrap { padding: 0; max-width: none; }
+      article {
+        border: 0;
+        box-shadow: none;
+        border-radius: 0;
+        padding: 0;
+      }
+      a { color: inherit; text-decoration: underline; }
+      h2 { break-after: avoid; }
+      .table-wrap { break-inside: avoid; }
+    }
+    @media (max-width: 720px) {
+      article { padding: 24px 18px 36px; }
+      h1 { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <article>
+<h1>Бриф для Тани — нарезка user stories База знаний 2.0 («Ядро»)</h1>
+<p><strong>От кого:</strong> Костя Курылев<br />
+<strong>Задача:</strong> нарезать user stories на дизайн и разработку (оценка, приоритет, зависимости)<br />
+<strong>Дата пакета:</strong> 25.11.2026<br />
+<strong>Статус продукта:</strong> образ результата готов; идём к пилоту / пре-скрининг RnD</p>
+<hr />
+<h2>1. Что нужно от тебя</h2>
+<ol>
+<li>Пройти <strong>демо</strong> и <strong>one-pager</strong> (5–10 мин) — понять to-be.</li>
+<li>Нарезать стори на <strong>дизайн</strong> и <strong>разработку</strong> (что ещё не закрыто продом; мок ≠ прод).</li>
+<li>Разделить: <strong>MVP-сейчас</strong> / <strong>next</strong> / <strong>later</strong>.</li>
+<li>Зафиксировать зависимости (поиск ↔ чат ↔ ACL ↔ preview ↔ оболочка).</li>
+<li>Вернуть таблицу сторей (или тикеты) с полями: ID · формулировка · дизайн · разработка · приоритет · блокер · артефакт-ссылка.</li>
+</ol>
+<p><strong>Вне скоупа твоей нарезки (пока):</strong> живой LLM/прод-индексация «как есть», ШЕ/инфра, полная замена icknowledge.ru, SSO/админка как отдельный большой трек — если всплывут, клади в Later с пометкой.</p>
+<hr />
+<h2>2. Контекст в коротком виде</h2>
+<p><strong>Проблема:</strong> в Базе 21k+ файлов; ищут по папкам и названиям; скачивают «десяток на всякий случай»; ответы уезжают в чаты; нет нормального предпросмотра; умный поиск и ИИ-чат живут отдельно.</p>
+<p><strong>Решение (MVP):</strong> новая оболочка «Ядро» — файлы + поиск по смыслу + чат с ИИ по документам + preview + права доступа. Одно место вместо прыжков по сервисам.</p>
+<p><strong>Не забираем</strong> чужие продукты — <strong>встраиваем</strong> наработки умного поиска и AI-хаба в Базу знаний.</p>
+<p><strong>Встречи / транскрибатор / «итоги стендапа» — вне MVP.</strong> В моке ещё местами есть, в one-pager уже убрано. В нарезку MVP не включай.</p>
+<p><strong>As-is:</strong> https://icknowledge.ru/<br />
+<strong>To-be мок:</strong> https://icdesign-bt.github.io/ic-base/</p>
+<hr />
+<h2>3. Границы MVP (канон для нарезки)</h2>
+<table>
+<thead>
+<tr>
+<th>В MVP</th>
+<th>Вне MVP (не резать в первую волну)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Оболочка диска: папки, recent, поиск с историей</td>
+<td>UI встреч, календарь встреч, «Вас упоминали»</td>
+</tr>
+<tr>
+<td>Поиск по смыслу</td>
+<td>Транскрипт → саммари → карточка из встречи</td>
+</tr>
+<tr>
+<td>ИИ-чат с цитатами из документов</td>
+<td>Интеграция «Мои совещания» (ЦОД)</td>
+</tr>
+<tr>
+<td>Preview до скачивания (pdf/docx/pptx/xlsx/image)</td>
+<td>Org-wiki сотрудников</td>
+</tr>
+<tr>
+<td>ACL во всех поверхностях (поиск/чат/recent/preview)</td>
+<td>Внешний share, версионность «найди и замени»</td>
+</tr>
+<tr>
+<td>Адаптив phone / tablet / desktop</td>
+<td>Живой прод-LLM, SSO, полная админка ACL</td>
+</tr>
+<tr>
+<td></td>
+<td>Оценка ШЕ / инфраструктура</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>4. Готовые стори для нарезки (MVP)</h2>
+<p>Формулировки — от пользователя. Мок закрывает UX-гипотезу; для прода нужно разложить на дизайн-уточнение + разработку.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>User story</th>
+<th>Дизайн (что уточнить)</th>
+<th>Разработка (что сделать)</th>
+<th>Приоритет</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>US1</strong></td>
+<td>Как сотрудник, я хочу искать <strong>по смыслу</strong> («Инновационная столица» и близкие формулировки), чтобы найти нужные файлы с первого раза</td>
+<td>Выдача: релевантность, сниппет, папка, дата; пустые/шумные состояния; фильтр по типу файла</td>
+<td>Индексация/эмбеддинги или связка с умным поиском; ранжирование; синонимы/intent</td>
+<td>P0</td>
+</tr>
+<tr>
+<td><strong>US2</strong></td>
+<td>Как сотрудник, я хочу <strong>спросить чат</strong> («как завести инициативу») и получить ответ <strong>с цитатами</strong> на документы Базы</td>
+<td>Карточка ответа, цитаты→preview, отказ «нет в документах»</td>
+<td>RAG/чат-сценарий на корпусе БЗ; права в выдаче ответа</td>
+<td>P0</td>
+</tr>
+<tr>
+<td><strong>US4</strong></td>
+<td>Как сотрудник, я хочу видеть <strong>недавние документы</strong> на главной</td>
+<td>Состав блока, сортировка, мобильный layout</td>
+<td>События просмотра/скачивания; персональный recent</td>
+<td>P0</td>
+</tr>
+<tr>
+<td><strong>US5</strong></td>
+<td>Как сотрудник, я хочу <strong>историю запросов</strong> в поиске «как в браузере»</td>
+<td>Дропдаун/чипсы, очистка, privacy</td>
+<td>Хранение истории запросов на пользователя</td>
+<td>P1</td>
+</tr>
+<tr>
+<td><strong>US6</strong></td>
+<td>Как сотрудник, я хочу <strong>сразу видеть вход в ИИ-чат</strong> с главной / из поиска</td>
+<td>Паттерн «поиск → ассистент»; glass/визуал в дизайн-системе</td>
+<td>Маршруты UI; единый entrypoint</td>
+<td>P0</td>
+</tr>
+<tr>
+<td><strong>US8</strong></td>
+<td>Как сотрудник, я хочу <strong>просмотреть файл до скачивания</strong></td>
+<td>Drawer/viewer по типам; «пролистать слайды»; ошибка хранилища</td>
+<td>Preview-сервис/прокси; поддержка форматов; ACL на preview</td>
+<td>P0</td>
+</tr>
+<tr>
+<td><strong>US9</strong></td>
+<td>Как сотрудник, я вижу <strong>только то, к чему есть доступ</strong> — в поиске, чате, recent и preview</td>
+<td>Состояния «нет доступа» / скрытие из выдачи</td>
+<td>Единый <code>canView</code> на всех поверхностях</td>
+<td>P0</td>
+</tr>
+<tr>
+<td><strong>US-N1</strong></td>
+<td>Как сотрудник, я хочу <strong>частые / закреплённые папки</strong> на главной</td>
+<td>Отличие от recent и избранного</td>
+<td>Счётчики частоты; pin</td>
+<td>P1</td>
+</tr>
+<tr>
+<td><strong>US-N2</strong></td>
+<td>Как сотрудник, я хочу <strong>фильтр поиска по типу файла</strong></td>
+<td>UI фильтра в глобальном поиске</td>
+<td>Фильтр в поисковом API</td>
+<td>P1</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Не резать в MVP (есть в моке / старых US, сознательно вынесены):</strong></p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Стори</th>
+<th>Почему вне</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>US3</td>
+<td>Встреча → транскрипт → саммари → карточка</td>
+<td>Вне MVP</td>
+</tr>
+<tr>
+<td>US7</td>
+<td>Саммари встречи + календарь + «Вас упоминали»</td>
+<td>Вне MVP</td>
+</tr>
+<tr>
+<td>US10</td>
+<td>Переключатель демо-роли</td>
+<td>Только для демо; прод = реальные роли/SSO later</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>5. Next / Later (после MVP — можно пометить, не оценивать глубоко)</h2>
+<p><strong>Next (уже в бэклоге):</strong> материалы Фатеевой вместо заглушек · интервью Кениг · пилот-метрика «с первого раза» · согласование овнеров умного поиска / AI-хаба · фильтр типа · частые папки.</p>
+<p><strong>Later:</strong> избранное+уведомления · tree-expand · замена версии без delete+upload · share к встрече · календарь↔БЗ · org-wiki · авто-сводка ЕДО · админка ACL · offline preview · живой LLM + SSO.</p>
+<p>Источник: <a href="https://github.com/icdesign-bt/ic-base/blob/main/docs/бэклог-после-прескрининга.md">бэклог-после-прескрининга.md</a></p>
+<hr />
+<h2>6. Каталог артефактов (ссылки)</h2>
+<h3>6.1 Смотреть в первую очередь</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Артефакт</th>
+<th>Ссылка</th>
+<th>Зачем Тане</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Живой мок «Ядро»</strong></td>
+<td>https://icdesign-bt.github.io/ic-base/</td>
+<td>To-be UI, сценарии</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>One-pager</strong> (канон позиционирования MVP)</td>
+<td>Dropbox: <code>База знаний/OnePager_База_знаний_2.0.pdf</code> · также <code>ic-base/docs/onepager/</code></td>
+<td>Коротко «что / боль / победа»</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>User stories 1–10</strong></td>
+<td>https://github.com/icdesign-bt/ic-base/blob/main/docs/01-user-stories.md</td>
+<td>База для нарезки (с учётом §3: встречи вне MVP)</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Бэклог next/later</strong></td>
+<td>https://github.com/icdesign-bt/ic-base/blob/main/docs/бэклог-после-прескрининга.md</td>
+<td>Приоритеты после образа</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Матрица покрытия</strong></td>
+<td>https://github.com/icdesign-bt/ic-base/blob/main/docs/матрица-покрытия-ядро.md</td>
+<td>Что в моке да/частично/нет</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Рамка + MoSCoW</strong></td>
+<td>https://github.com/icdesign-bt/ic-base/blob/main/docs/00-рамка.md</td>
+<td>Позиционирование (встречи в тексте рамки — устарело относительно MVP; опирайся на §3)</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>ОС Стратегия (боли)</strong></td>
+<td>https://github.com/icdesign-bt/ic-base/blob/main/docs/исследование-стратегия-кениг.md</td>
+<td>Цитаты и приоритизация болей</td>
+</tr>
+</tbody>
+</table>
+<h3>6.2 Питч / ЕДИ / демо</h3>
+<table>
+<thead>
+<tr>
+<th>Артефакт</th>
+<th>Ссылка</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Питч HTML 16:9</td>
+<td>https://github.com/icdesign-bt/ic-base/blob/main/docs/pitch/БЗ-2.0-пре-скрининг.html</td>
+</tr>
+<tr>
+<td>Питч PDF</td>
+<td>https://github.com/icdesign-bt/ic-base/blob/main/docs/pitch/БЗ-2.0-пре-скрининг.pdf</td>
+</tr>
+<tr>
+<td>Talking sheet (короткие фразы)</td>
+<td>https://github.com/icdesign-bt/ic-base/blob/main/docs/питч-talking-sheet.md</td>
+</tr>
+<tr>
+<td>ЕДИ</td>
+<td>https://github.com/icdesign-bt/ic-base/blob/main/docs/ЕДИ-База-знаний-2.0.md</td>
+</tr>
+<tr>
+<td>Демо-скрипт ~8 мин</td>
+<td>https://github.com/icdesign-bt/ic-base/blob/main/docs/фаза-4-демо-скрипт.md</td>
+</tr>
+<tr>
+<td>План образа + чекбоксы</td>
+<td>https://github.com/icdesign-bt/ic-base/blob/main/docs/ПЛАН-образ-результата.md</td>
+</tr>
+</tbody>
+</table>
+<h3>6.3 Репозиторий и локальный запуск</h3>
+<table>
+<thead>
+<tr>
+<th>Что</th>
+<th>Ссылка / команда</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GitHub</td>
+<td>https://github.com/icdesign-bt/ic-base</td>
+</tr>
+<tr>
+<td>README</td>
+<td>https://github.com/icdesign-bt/ic-base/blob/main/README.md</td>
+</tr>
+<tr>
+<td>Локально</td>
+<td><code>npm install &amp;&amp; npm run dev</code> → https://localhost:5175/</td>
+</tr>
+<tr>
+<td>Локальный путь</td>
+<td><code>/Users/kurylev/AI/ic-base</code></td>
+</tr>
+</tbody>
+</table>
+<h3>6.4 As-is продукт и карточки портфеля</h3>
+<table>
+<thead>
+<tr>
+<th>Что</th>
+<th>Ссылка</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Прод as-is</td>
+<td>https://icknowledge.ru/</td>
+</tr>
+<tr>
+<td>Карточка системы S-011 (Google Doc)</td>
+<td>https://docs.google.com/document/d/1ws_geDyT2SWt7-aAoMSfzjHrWPcKuYsAklwkGqE8oss/edit</td>
+</tr>
+<tr>
+<td>Таблица инициатив</td>
+<td>https://docs.google.com/spreadsheets/d/15wvsqDP9yi6eDr_MrN9OnAda9WJt0qdVzlMyHs6J0r4/edit</td>
+</tr>
+<tr>
+<td>Беклог БЗ (Sheets, старый ICE-контур)</td>
+<td>https://docs.google.com/spreadsheets/d/1iEsBk4YkWMkjHa3XfD5gUnA8Ef3FQgenjSPs6zGAzpU/edit</td>
+</tr>
+</tbody>
+</table>
+<h3>6.5 Dropbox — папка «База знаний»</h3>
+<p>Путь: <code>/Users/kurylev/Library/CloudStorage/Dropbox/Проекты/ИЦБТ/База знаний/</code></p>
+<table>
+<thead>
+<tr>
+<th>Файл</th>
+<th>Зачем</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OnePager_База_знаний_2.0.pdf</code> (+ html/docx/rtf)</td>
+<td>Позиционирование MVP</td>
+</tr>
+<tr>
+<td><code>discovery — бэклоги 2026-09.md</code></td>
+<td>Ранжирование продуктов, взгляд на ICE</td>
+</tr>
+<tr>
+<td><code>backlogs.md</code> + <code>backlogs-baza-znaniy.tsv</code></td>
+<td>Свод бэклогов сент. 2026</td>
+</tr>
+<tr>
+<td><code>ICE_фичлист.xlsx</code> / <code>.pdf</code> / <code>.numbers</code></td>
+<td>Старый ICE (март 2026) — <strong>не</strong> герой MVP; справочно</td>
+</tr>
+<tr>
+<td><code>Feature,Impact,Confidence,Ease,ICE_Score.csv</code></td>
+<td>Сырые ICE-оценки</td>
+</tr>
+<tr>
+<td><strong>Этот бриф</strong></td>
+<td><code>Бриф_для_Тани_—_нарезка_US_База_знаний.md</code></td>
+</tr>
+</tbody>
+</table>
+<h3>6.6 Связанные системы (для зависимостей в сторях)</h3>
+<table>
+<thead>
+<tr>
+<th>Код</th>
+<th>Система</th>
+<th>Роль</th>
+<th>В MVP?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S-011</td>
+<td>База знаний</td>
+<td>Оболочка / точка входа</td>
+<td>Да</td>
+</tr>
+<tr>
+<td>S-044</td>
+<td>Умный поиск</td>
+<td>Поиск по смыслу</td>
+<td>Да (встраиваем)</td>
+</tr>
+<tr>
+<td>S-052</td>
+<td>AI-хаб</td>
+<td>Чат / сценарии</td>
+<td>Да (встраиваем)</td>
+</tr>
+<tr>
+<td>S-045</td>
+<td>Транскрибатор</td>
+<td>Встреча → знание</td>
+<td><strong>Нет, вне MVP</strong></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>7. Демо-сценарии мока (что кликать)</h2>
+<p>Канонические запросы (ручной ввод):</p>
+<ol>
+<li><strong>«Покажи файлы инновационной столицы»</strong> — поиск по смыслу (US1)  </li>
+<li><strong>«как завести инициативу»</strong> — чат + материалы (US2)  </li>
+<li>Открыть файл → <strong>preview</strong> до скачивания (US8)  </li>
+<li><strong><code>/dashboard</code></strong> — недавние файлы (US4)</li>
+</ol>
+<p><strong>Не опираться для MVP:</strong> «Итоги последнего стендапа», раздел «Встречи», переключатель демо-роли.</p>
+<p>Источник: <a href="https://github.com/icdesign-bt/ic-base/blob/main/docs/фаза-4-демо-скрипт.md">фаза-4-демо-скрипт.md</a> · <a href="https://github.com/icdesign-bt/ic-base/blob/main/docs/питч-talking-sheet.md">питч-talking-sheet.md</a></p>
+<hr />
+<h2>8. Люди</h2>
+<table>
+<thead>
+<tr>
+<th>Роль</th>
+<th>Кто</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Носитель / продукт образа</td>
+<td>Курылев Константин</td>
+</tr>
+<tr>
+<td>Пре-скрининг / заказчик УД</td>
+<td>Тимофей Пенской</td>
+</tr>
+<tr>
+<td>Контент пилота</td>
+<td>Катя Фатеева («Инновационная столица»)</td>
+</tr>
+<tr>
+<td>Интервью УД (открыто)</td>
+<td>Анна Кениг</td>
+</tr>
+<tr>
+<td>As-is продукт (реестр)</td>
+<td>Любавский Глеб (продукт), Нечипоренко Александр (инженерия)</td>
+</tr>
+<tr>
+<td>Нарезка US → дизайн/разработка</td>
+<td><strong>Таня (эта задача)</strong></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>9. Метрика успеха (для формулировок DoD)</h2>
+<ul>
+<li>«Нашёл с первого раза» на пилотном корпусе «Инновационная столица»  </li>
+<li>Вдвое меньше шагов до нужного файла на целевых сценариях  </li>
+<li>Человек видит только доступное; понял файл без лишнего скачивания  </li>
+</ul>
+<hr />
+<h2>10. Формат ответа (предложи так)</h2>
+<p>Таблица или тикеты:</p>
+<p><code>ID | User story | Дизайн (ч / статус) | Разработка (ч / статус) | Приоритет P0–P2 | Зависимости | Ссылка на экран мока | Комментарий</code></p>
+<p>MVP-стори из §4 — обязательно. Next/Later — списком без глубокой оценки, если не успеваешь.</p>
+    </article>
+  </div>
+  <script>
+    // Wrap tables for horizontal scroll on narrow screens
+    document.querySelectorAll('article > table').forEach((table) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'table-wrap';
+      table.parentNode.insertBefore(wrap, table);
+      wrap.appendChild(table);
+    });
+    // Soft-style the opening meta block (first consecutive <p> after h1)
+    const h1 = document.querySelector('h1');
+    if (h1) {
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      let n = h1.nextElementSibling;
+      while (n && n.tagName === 'P') {
+        const next = n.nextElementSibling;
+        meta.appendChild(n);
+        n = next;
+      }
+      h1.after(meta);
+    }
+  </script>
+</body>
+</html>

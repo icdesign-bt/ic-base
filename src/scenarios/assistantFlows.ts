@@ -11,6 +11,36 @@ export type AssistantTurnEffect = 'ic_apply_doc_fixes';
 
 export type AssistantMessagePresentation = 'default' | 'alert';
 
+export type AssistantArtifactTab = 'files' | 'pack' | 'diff' | 'draft' | 'stats';
+
+export type AssistantPrimaryCta = {
+  id: string;
+  label: string;
+  /** send — отправить фразу в чат; navigate — открыть маршрут; download — toast скачивания; preview — открыть превью docIds. */
+  kind: 'send' | 'navigate' | 'download' | 'preview';
+  text?: string;
+  to?: string;
+  documentIds?: string[];
+  downloadLabel?: string;
+};
+
+export type AssistantDiffValue = {
+  documentId: string;
+  /** Короткая метка файла: Бриф / Программа / Excel. */
+  source: string;
+  value: string;
+};
+
+export type AssistantDiffItem = {
+  id: string;
+  title: string;
+  /** Значения по файлам — для колонок сверки. */
+  values: AssistantDiffValue[];
+  /** @deprecated оставлено для совместимости; берите из values. */
+  detail?: string;
+  documentIds?: string[];
+};
+
 export type AssistantTurn = {
   id: string;
   documentIds: string[];
@@ -36,6 +66,24 @@ export type AssistantTurn = {
   alertType?: 'primary' | 'secondary' | 'success' | 'error' | 'warning';
   /** Файлы-вложения под текстом ответа (чипы в пузыре). */
   citeDocumentIds?: string[];
+  /** Короткая подпись шага в плане агента. */
+  stepLabel?: string;
+  /** Плейсхолдер композера под следующий осмысленный шаг. */
+  composerPlaceholder?: string;
+  /** Primary CTA под ответом (чипы уточнения — вторичны). */
+  primaryCtas?: AssistantPrimaryCta[];
+  /** Вкладки рабочей зоны артефактов. */
+  artifactTabs?: AssistantArtifactTab[];
+  /** Стартовая вкладка. */
+  defaultArtifactTab?: AssistantArtifactTab;
+  /** Сниппет «почему попал» по id документа. */
+  matchReasons?: Record<string, string>;
+  /** Карточки расхождений для вкладки Сверка. */
+  diffItems?: AssistantDiffItem[];
+  /** Документы вкладки «Пакет». */
+  packDocumentIds?: string[];
+  /** Документы вкладки «Черновик». */
+  draftDocumentIds?: string[];
 };
 
 export type AssistantFlow = {
@@ -164,6 +212,24 @@ export const ASSISTANT_FLOWS: Record<AssistantScenarioId, AssistantFlow> = {
       all_years: {
         id: 'all_years',
         documentIds: IC_ALL,
+        stepLabel: 'Нашёл пакет',
+        composerPlaceholder: 'Только файлы предстоящего мероприятия',
+        artifactTabs: ['files'],
+        defaultArtifactTab: 'files',
+        primaryCtas: [
+          {
+            id: 'open-ic',
+            label: 'Открыть папку ИС',
+            kind: 'navigate',
+            to: '/folder/fld-innovacapital',
+          },
+          {
+            id: 'download-all',
+            label: 'Скачать ZIP-пакетом',
+            kind: 'download',
+            downloadLabel: 'Пакет_ИС_2025-2027.zip',
+          },
+        ],
         answer:
           'Собрал файлы по Инновационной столице за 2025–2027 годы: актуальный пакет предстоящего мероприятия и архив прошлых лет. В выдаче — материалы; можно открыть превью любого файла.',
         followUpHints: [
@@ -176,9 +242,20 @@ export const ASSISTANT_FLOWS: Record<AssistantScenarioId, AssistantFlow> = {
       upcoming_2027: {
         id: 'upcoming_2027',
         documentIds: IC_2027,
+        stepLabel: 'Сузил до 2027',
+        composerPlaceholder: 'Эксель с идеями выступлений',
+        artifactTabs: ['files'],
+        defaultArtifactTab: 'files',
+        primaryCtas: [
+          {
+            id: 'open-2027',
+            label: 'Открыть папку 2027',
+            kind: 'navigate',
+            to: '/folder/fld-ic-program',
+          },
+        ],
         answer:
           'Оставил только материалы предстоящего мероприятия «Инновационная столица 2027»: бриф, программа, стенды, презентация, схема и экселька с идеями. Архив 2025–2026 убрал из выдачи.',
-        // Внутри сужения — только продолжение этой ветки; другие развилки — через rewind.
         followUpHints: ['Эксель с идеями выступлений'],
         matchPhrases: [
           'только файлы предстоящего мероприятия',
@@ -194,6 +271,22 @@ export const ASSISTANT_FLOWS: Record<AssistantScenarioId, AssistantFlow> = {
       ideas_excel: {
         id: 'ideas_excel',
         documentIds: ['doc-ic-ideas'],
+        stepLabel: 'Нашёл эксель',
+        composerPlaceholder: 'Найди в экселе оформление задника',
+        artifactTabs: ['files'],
+        defaultArtifactTab: 'files',
+        matchReasons: {
+          'doc-ic-ideas': 'Таблица идей и предложений к выступлениям ИС 2027',
+        },
+        primaryCtas: [
+          {
+            id: 'open-ideas',
+            label: 'Открыть эксель',
+            kind: 'preview',
+            documentIds: ['doc-ic-ideas'],
+          },
+        ],
+        followUpHints: ['Найди в экселе оформление задника'],
         answer:
           'Нашёл эксель с идеями выступлений — «Идеи и предложения по Инновационной столице 2027». Выдачу сузил до этого файла.',
         matchPhrases: [
@@ -208,13 +301,84 @@ export const ASSISTANT_FLOWS: Record<AssistantScenarioId, AssistantFlow> = {
           'идеи выступлений',
         ],
       },
+      ideas_backdrop: {
+        id: 'ideas_backdrop',
+        documentIds: ['doc-ic-ideas'],
+        stepLabel: 'Оформление задника',
+        composerPlaceholder: 'Уточните запрос…',
+        artifactTabs: ['files'],
+        defaultArtifactTab: 'files',
+        matchReasons: {
+          'doc-ic-ideas':
+            'Строка «Оформление задника» · LED-стенка + бренд ИС · в согласовании с ДТ',
+        },
+        primaryCtas: [
+          {
+            id: 'open-backdrop-row',
+            label: 'Открыть строку в экселе',
+            kind: 'preview',
+            documentIds: ['doc-ic-ideas'],
+          },
+        ],
+        answer:
+          'В экселе нашёл строку про оформление задника:\n\n• Тема: оформление задника сцены\n• Решение: LED-стенка + бренд ИС\n• Статус: в согласовании с ДТ\n\nВыдача — тот же файл «Идеи и предложения по Инновационной столице 2027»; в превью строка подсвечена.',
+        matchPhrases: [
+          'найди в экселе оформление задника',
+          'оформление задника',
+          'найди оформление задника',
+          'задник сцены',
+          'led стенка',
+          'оформление сцены',
+        ],
+      },
       discrepancy_check: {
         id: 'discrepancy_check',
         documentIds: IC_CHECK,
+        stepLabel: 'Сверил 3 файла',
+        composerPlaceholder: 'Уточните запрос…',
+        // Вкладки справа = типы конфликтов (Дата / Площадка / Число стендов).
+        matchReasons: {
+          'doc-ic-brief': 'Дата 12 февраля · площадка «Цифра» · 12 стендов',
+          'doc-ic-program': 'Даты 12–13 февраля · площадка «согласуется с ДТ» · 11 стендов',
+          'doc-ic-stands': 'В таблице сейчас 5 подтверждённых строк',
+        },
+        diffItems: [
+          {
+            id: 'date',
+            title: 'Дата',
+            values: [
+              { documentId: 'doc-ic-brief', source: 'Бриф', value: '12 февраля 2027' },
+              { documentId: 'doc-ic-program', source: 'Программа', value: '12–13 февраля 2027' },
+            ],
+          },
+          {
+            id: 'venue',
+            title: 'Площадка',
+            values: [
+              { documentId: 'doc-ic-brief', source: 'Бриф', value: 'павильон «Цифра»' },
+              { documentId: 'doc-ic-program', source: 'Программа', value: 'согласуется с ДТ' },
+            ],
+          },
+          {
+            id: 'stands',
+            title: 'Число стендов',
+            values: [
+              { documentId: 'doc-ic-brief', source: 'Бриф', value: '12' },
+              { documentId: 'doc-ic-program', source: 'Программа', value: '11' },
+              { documentId: 'doc-ic-stands', source: 'Excel', value: '5 строк' },
+            ],
+          },
+        ],
+        primaryCtas: [
+          {
+            id: 'open-conflicts',
+            label: 'Открыть конфликтующие',
+            kind: 'preview',
+            documentIds: IC_CHECK,
+          },
+        ],
         answer:
-          'Сверил бриф, программу и таблицу стендов — нашёл 3 расхождения:\n\n1. Дата\nВ брифе — «12 февраля 2027», в программе — «12–13 февраля 2027».\n\n2. Площадка\nБриф фиксирует павильон «Цифра», программа пишет «согласуется с ДТ».\n\n3. Число стендов\nБриф — 12, программа — 11, в Excel сейчас только 5 строк.\n\nВ выдаче — три исходника. Можно открыть превью или исправить данные на актуальные.',
-        // В ветке сверки — только правка; остальные ветки — через стрелку «вернуться к шагу».
-        followUpHints: ['Исправь данные на актуальные'],
+          'Сверил бриф, программу и таблицу стендов — нашёл 3 расхождения.\n\nСправа только конфликтующие файлы. По вкладкам «Дата», «Площадка», «Число стендов» отметьте, в каком файле значение верное. Когда выберете все три — предложу применить правки.',
         matchPhrases: [
           'есть ли расхождения между брифом и программой',
           'расхождения между брифом и программой',
@@ -232,13 +396,19 @@ export const ASSISTANT_FLOWS: Record<AssistantScenarioId, AssistantFlow> = {
       fix_confirm: {
         id: 'fix_confirm',
         documentIds: IC_CHECK,
+        stepLabel: 'Подтверждение правок',
+        composerPlaceholder: 'Да или Нет',
+        artifactTabs: ['files'],
+        defaultArtifactTab: 'files',
         presentation: 'alert',
         alertType: 'warning',
         alertTitle: 'Подтверждаете изменение документов?',
         answer:
-          'Будут обновлены:\n• Бриф мероприятия «Инновационная столица»\n• Программа дня · Инновационная столица · февраль 2027\n• Список стендов и ответственных.xlsx\n\nАктуальная версия: дата 12 февраля 2027, площадка павильон «Цифра», 5 подтверждённых стендов по таблице.',
+          'Будут обновлены бриф, программа и список стендов по выбранным источникам истины.',
         followUpHints: ['Да', 'Нет'],
         matchPhrases: [
+          'применить выбранные значения',
+          'применить правки',
           'исправь данные на актуальные',
           'исправить данные на актуальные',
           'исправь данные',
@@ -249,9 +419,20 @@ export const ASSISTANT_FLOWS: Record<AssistantScenarioId, AssistantFlow> = {
       fix_applied: {
         id: 'fix_applied',
         documentIds: IC_CHECK,
+        stepLabel: 'Правки внесены',
+        composerPlaceholder: 'Уведомить Фатеева Екатерина об изменении файлов',
+        artifactTabs: ['files'],
+        defaultArtifactTab: 'files',
+        primaryCtas: [
+          {
+            id: 'notify',
+            label: 'Уведомить Фатеева Екатерина об изменении файлов',
+            kind: 'send',
+            text: 'Уведомить Фатеева Екатерина об изменении файлов',
+          },
+        ],
         answer:
           'Документы успешно исправлены, расхождений больше нет.\n\nБриф, программа и таблица стендов приведены к одной версии. Рекомендую уведомить ответственного за материалы мероприятия.',
-        followUpHints: ['Уведомить Фатеева Катерина об изменении файлов'],
         matchPhrases: ['да', 'да подтверждаю', 'подтверждаю', 'согласен', 'ок исправь'],
         fromTurnIds: ['fix_confirm'],
         thinkMs: 4000,
@@ -261,21 +442,64 @@ export const ASSISTANT_FLOWS: Record<AssistantScenarioId, AssistantFlow> = {
       fix_cancelled: {
         id: 'fix_cancelled',
         documentIds: IC_CHECK,
+        stepLabel: 'Правки отменены',
+        composerPlaceholder: 'Уточните запрос…',
+        diffItems: [
+          {
+            id: 'date',
+            title: 'Дата',
+            values: [
+              { documentId: 'doc-ic-brief', source: 'Бриф', value: '12 февраля 2027' },
+              { documentId: 'doc-ic-program', source: 'Программа', value: '12–13 февраля 2027' },
+            ],
+          },
+          {
+            id: 'venue',
+            title: 'Площадка',
+            values: [
+              { documentId: 'doc-ic-brief', source: 'Бриф', value: 'павильон «Цифра»' },
+              { documentId: 'doc-ic-program', source: 'Программа', value: 'согласуется с ДТ' },
+            ],
+          },
+          {
+            id: 'stands',
+            title: 'Число стендов',
+            values: [
+              { documentId: 'doc-ic-brief', source: 'Бриф', value: '12' },
+              { documentId: 'doc-ic-program', source: 'Программа', value: '11' },
+              { documentId: 'doc-ic-stands', source: 'Excel', value: '5 строк' },
+            ],
+          },
+        ],
+        primaryCtas: [
+          {
+            id: 'open-conflicts',
+            label: 'Открыть конфликтующие',
+            kind: 'preview',
+            documentIds: IC_CHECK,
+          },
+        ],
         answer:
-          'Оставил документы без изменений. Расхождения по-прежнему отмечены — могу вернуться к сверке или исправить данные позже.',
-        followUpHints: ['Исправь данные на актуальные'],
+          'Оставил документы без изменений. Расхождения по-прежнему справа — отметьте источники истины по вкладкам и примените правки, когда будете готовы.',
         matchPhrases: ['нет', 'не надо', 'отмена', 'не подтверждаю', 'не меняй'],
         fromTurnIds: ['fix_confirm'],
       },
       notify_fateeva: {
         id: 'notify_fateeva',
         documentIds: IC_CHECK,
+        stepLabel: 'Уведомление отправлено',
+        composerPlaceholder: 'Уточните запрос…',
+        artifactTabs: ['files'],
+        defaultArtifactTab: 'files',
         answer:
           'Уведомление отправлено Фатеевой Екатерине и другим участникам рабочей папки.',
         matchPhrases: [
+          'уведомить фатеева екатерина об изменении файлов',
           'уведомить фатеева катерина об изменении файлов',
+          'уведомить фатееву екатерину',
           'уведомить фатееву катерину',
           'уведомить фатеева',
+          'уведомить екатерину',
           'уведомить катерину',
           'уведоми фатееву',
         ],
@@ -283,7 +507,41 @@ export const ASSISTANT_FLOWS: Record<AssistantScenarioId, AssistantFlow> = {
       assemble_pack: {
         id: 'assemble_pack',
         documentIds: IC_ORG_PACK,
-        citeDocumentIds: ['doc-ic-pack-archive'],
+        citeDocumentIds: ['doc-ic-pack-archive', 'doc-ic-deck-draft-ai'],
+        stepLabel: 'Собрал пакет',
+        composerPlaceholder: 'Уточните запрос…',
+        artifactTabs: ['pack', 'draft', 'files'],
+        defaultArtifactTab: 'pack',
+        packDocumentIds: [
+          'doc-ic-pack-archive',
+          'doc-ic-pack-orgcommittee',
+          'doc-ic-brief',
+          'doc-ic-program',
+          'doc-ic-stands',
+          'doc-ic-map',
+          'doc-ic-ideas',
+        ],
+        draftDocumentIds: ['doc-ic-deck-draft-ai'],
+        matchReasons: {
+          'doc-ic-pack-archive': 'Готовый ZIP для оргкомитета',
+          'doc-ic-deck-draft-ai': 'Черновик презентации, собранный из материалов 2027',
+          'doc-ic-pack-orgcommittee': 'Опись состава пакета',
+        },
+        primaryCtas: [
+          {
+            id: 'download-pack',
+            label: 'Скачать ZIP-пакетом',
+            kind: 'download',
+            documentIds: ['doc-ic-pack-archive'],
+            downloadLabel: 'Пакет_оргкомитет_ИС_2027.zip',
+          },
+          {
+            id: 'open-draft',
+            label: 'Открыть черновик презентации',
+            kind: 'preview',
+            documentIds: ['doc-ic-deck-draft-ai'],
+          },
+        ],
         answer:
           'Собрал пакет для оргкомитета по материалам ИС 2027: опись состава, черновик презентации (ИИ) и исходники (бриф, программа, стенды, схема, идеи).',
         matchPhrases: [
@@ -307,6 +565,25 @@ export const ASSISTANT_FLOWS: Record<AssistantScenarioId, AssistantFlow> = {
           'doc-ic-deck',
           'doc-ic-stands',
           'doc-ic-ideas',
+        ],
+        stepLabel: 'Топ скачиваний',
+        composerPlaceholder: 'Уточните запрос…',
+        artifactTabs: ['stats', 'files'],
+        defaultArtifactTab: 'stats',
+        matchReasons: {
+          'doc-ic-brief': '48 скачиваний · лидер выдачи',
+          'doc-ic-program': '36 скачиваний',
+          'doc-ic-deck': '29 скачиваний',
+          'doc-ic-stands': '17 скачиваний',
+          'doc-ic-ideas': '9 скачиваний',
+        },
+        primaryCtas: [
+          {
+            id: 'open-top',
+            label: 'Открыть топ-файл',
+            kind: 'preview',
+            documentIds: ['doc-ic-brief'],
+          },
         ],
         answer:
           'По мок-аналитике скачиваний материалов ИС 2027:\n\n1. Бриф мероприятия — 48 скачиваний\n2. Программа дня — 36\n3. Презентация для гостей — 29\n4. Список стендов — 17\n5. Идеи и предложения — 9\n\nАрхив 2025 почти не открывали за 90 дней.',
