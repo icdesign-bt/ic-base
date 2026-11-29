@@ -161,9 +161,94 @@ const DESIGN: ArchivePreset = {
   ],
 };
 
+const IC_ORG_PACK: ArchivePreset = {
+  zipName: 'Пакет_оргкомитет_ИС_2027.zip',
+  rootLabel: 'Пакет_оргкомитет_ИС_2027',
+  tree: [
+    {
+      id: 'ic-pack-readme',
+      kind: 'file',
+      name: 'Состав_пакета.md',
+      path: 'Состав_пакета.md',
+      fileType: 'md',
+      sizeLabel: '12 КБ',
+      sizeBytes: 12 * 1024,
+    },
+    {
+      id: 'ic-pack-deck',
+      kind: 'file',
+      name: 'Черновик_презентации_ИИ.pptx',
+      path: 'Черновик_презентации_ИИ.pptx',
+      fileType: 'pptx',
+      sizeLabel: '2,8 МБ',
+      sizeBytes: Math.round(2.8 * 1024 * 1024),
+    },
+    {
+      id: 'ic-pack-src',
+      kind: 'folder',
+      name: 'Исходники',
+      path: 'Исходники',
+      children: [
+        {
+          id: 'ic-pack-brief',
+          kind: 'file',
+          name: 'Бриф_ИС_2027.docx',
+          path: 'Исходники/Бриф_ИС_2027.docx',
+          fileType: 'docx',
+          sizeLabel: '180 КБ',
+          sizeBytes: 180 * 1024,
+        },
+        {
+          id: 'ic-pack-program',
+          kind: 'file',
+          name: 'Программа_дня.pdf',
+          path: 'Исходники/Программа_дня.pdf',
+          fileType: 'pdf',
+          sizeLabel: '420 КБ',
+          sizeBytes: 420 * 1024,
+        },
+        {
+          id: 'ic-pack-stands',
+          kind: 'file',
+          name: 'Список_стендов.xlsx',
+          path: 'Исходники/Список_стендов.xlsx',
+          fileType: 'xlsx',
+          sizeLabel: '96 КБ',
+          sizeBytes: 96 * 1024,
+        },
+        {
+          id: 'ic-pack-map',
+          kind: 'file',
+          name: 'Схема_площадки.png',
+          path: 'Исходники/Схема_площадки.png',
+          fileType: 'image',
+          sizeLabel: '1,4 МБ',
+          sizeBytes: Math.round(1.4 * 1024 * 1024),
+        },
+        {
+          id: 'ic-pack-ideas',
+          kind: 'file',
+          name: 'Идеи_выступлений.xlsx',
+          path: 'Исходники/Идеи_выступлений.xlsx',
+          fileType: 'xlsx',
+          sizeLabel: '124 КБ',
+          sizeBytes: 124 * 1024,
+        },
+      ],
+    },
+  ],
+};
+
 export function resolveArchivePreset(fileName: string): ArchivePreset {
   const lower = fileName.toLowerCase();
   if (lower.includes('дизайн') || lower.includes('design')) return { ...DESIGN, zipName: fileName };
+  if (
+    lower.includes('оргкомитет') ||
+    lower.includes('ис_2027') ||
+    lower.includes('пакет_орг')
+  ) {
+    return { ...IC_ORG_PACK, zipName: fileName || IC_ORG_PACK.zipName };
+  }
   return { ...MATERIALS, zipName: fileName || MATERIALS.zipName };
 }
 

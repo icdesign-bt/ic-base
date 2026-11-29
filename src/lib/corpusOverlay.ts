@@ -64,6 +64,16 @@ export function addOverlayDocuments(documents: Document[]) {
   emit();
 }
 
+/** Создать или перезаписать документы в overlay (в т.ч. правки базовых моков). */
+export function upsertOverlayDocuments(documents: Document[]) {
+  if (documents.length === 0) return;
+  const overlay = readOverlay();
+  const byId = new Map(overlay.documents.map((d) => [d.id, d]));
+  for (const doc of documents) byId.set(doc.id, doc);
+  writeOverlay({ ...overlay, documents: [...byId.values()] });
+  emit();
+}
+
 export function removeOverlayEntities(docIds: string[], folderIds: string[]) {
   if (docIds.length === 0 && folderIds.length === 0) return;
   const overlay = readOverlay();

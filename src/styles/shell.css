@@ -4967,7 +4967,8 @@ html {
 
 .kb-chat__bubble-text {
   margin: 0;
-  line-height: 1.4;
+  line-height: 1.45;
+  white-space: pre-wrap;
 }
 
 .kb-chat__bubble--user {
@@ -5010,6 +5011,22 @@ html {
   background: transparent;
   border: 1px dashed var(--app-border);
   color: var(--app-muted);
+}
+
+.kb-chat__msg--alert {
+  max-width: 100%;
+  align-self: stretch;
+}
+
+.kb-chat__alert {
+  width: 100%;
+  max-width: 100%;
+  align-self: stretch;
+}
+
+.kb-chat__alert .kb-chat__bubble-text {
+  margin: 0;
+  white-space: pre-wrap;
 }
 
 .kb-chat__bubble--typing {

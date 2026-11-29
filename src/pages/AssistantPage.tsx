@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, Chip, EmptyState, Icon, IconButton, Input, Text, Tooltip } from 'ic-kit';
+import { Alert, Button, Chip, EmptyState, Icon, IconButton, Input, Text, Tooltip } from 'ic-kit';
 import { ArtifactSkeleton } from '@/components/docs/ArtifactSkeleton';
 import { DocumentFileCard } from '@/components/docs/DocumentFileCard';
 import { DocumentTile } from '@/components/docs/DocumentTile';
+import { EntityChip } from '@/components/docs/EntityChip';
 import { FolderSelectionBar } from '@/components/docs/FolderSelectionBar';
 import { FolderSortControl } from '@/components/docs/FolderSortControl';
 import { ViewModeToggle, type ViewMode } from '@/components/docs/ViewModeToggle';
@@ -27,6 +28,7 @@ import {
   matchAssistantFollowUp,
   type AssistantScenarioId,
 } from '@/scenarios/assistantFlows';
+import { applyInnovacapitalDocFixes } from '@/scenarios/innovacapitalFixes';
 import { buildAssistantThread } from '@/scenarios/recentAssistantChats';
 import { useApp } from '@/state/AppContext';
 import type { Document } from '@/types/knowledge';
@@ -113,6 +115,7 @@ export function AssistantPage() {
     upsertRecentAssistantChat,
     showToast,
     bumpCorpus,
+    openPreview,
   } = useApp();
 
   const scenarioId = useMemo(() => matchAssistantEntry(entryQuery), [entryQuery]);
@@ -123,6 +126,7 @@ export function AssistantPage() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [thinking, setThinking] = useState(false);
+  const [thinkingLabel, setThinkingLabel] = useState('Думаю…');
   /** Первая выдача — скелетон; уточнения — короче + лёгкое затемнение. */
   const [initialThinking, setInitialThinking] = useState(false);
   const [entered, setEntered] = useState(false);
@@ -286,18 +290,24 @@ export function AssistantPage() {
 
     const nextId = matchAssistantFollowUp(q, activeScenario, turnId);
     const resultTurnId = nextId ?? turnId;
+    const nextTurn = nextId ? getAssistantTurn(activeScenario, nextId) : null;
+    const delay = nextTurn?.thinkMs ?? ASSISTANT_FOLLOWUP_MS;
     setDraft('');
     setMessages((prev) => [
       ...prev,
       { id: uid('u'), role: 'user', text: q, turnId: resultTurnId },
     ]);
     setThinking(true);
+    setThinkingLabel(nextTurn?.thinkingLabel ?? 'Думаю…');
     setInitialThinking(false);
 
     if (thinkTimer.current) window.clearTimeout(thinkTimer.current);
     thinkTimer.current = window.setTimeout(() => {
-      if (nextId) {
-        const nextTurn = getAssistantTurn(activeScenario, nextId);
+      if (nextId && nextTurn) {
+        if (nextTurn.onEnter === 'ic_apply_doc_fixes') {
+          applyInnovacapitalDocFixes();
+          bumpCorpus();
+        }
         setTurnId(nextId);
         const path = [...turnPathRef.current, nextId];
         turnPathRef.current = path;
@@ -327,7 +337,8 @@ export function AssistantPage() {
         ]);
       }
       setThinking(false);
-    }, ASSISTANT_FOLLOWUP_MS);
+      setThinkingLabel('Думаю…');
+    }, delay);
   }
 
   sendRef.current = send;
@@ -572,14 +583,59 @@ export function AssistantPage() {
 
             const showInlineArtifacts =
               stacked && index === lastAssistantIndex && !initialThinking;
+            const msgTurn =
+              activeScenario && m.turnId
+                ? getAssistantTurn(activeScenario, m.turnId)
+                : null;
+            const isConfirmAlert = msgTurn?.presentation === 'alert';
+            const citeDocs = msgTurn?.citeDocumentIds
+              ? visibleDocs(msgTurn.citeDocumentIds, role)
+              : [];
 
             return (
-              <div key={m.id} className="kb-chat__msg">
-                <div className="kb-chat__bubble">
-                  <Text as="p" variant="body-md" className="kb-chat__bubble-text">
-                    {m.text}
-                  </Text>
-                </div>
+              <div
+                key={m.id}
+                className={['kb-chat__msg', isConfirmAlert ? 'kb-chat__msg--alert' : '']
+                  .filter(Boolean)
+                  .join(' ')}
+              >
+                {isConfirmAlert ? (
+                  <Alert
+                    className="kb-chat__alert"
+                    type={msgTurn.alertType ?? 'warning'}
+                    variant="tonal"
+                    title={msgTurn.alertTitle}
+                    description={
+                      <Text as="p" variant="body-md" className="kb-chat__bubble-text">
+                        {m.text}
+                      </Text>
+                    }
+                    role="alert"
+                  />
+                ) : (
+                  <div className="kb-chat__bubble">
+                    <Text as="p" variant="body-md" className="kb-chat__bubble-text">
+                      {m.text}
+                    </Text>
+                    {citeDocs.length > 0 ? (
+                      <div className="kb-chat__cites" aria-label="Вложения">
+                        {citeDocs.map((doc) => (
+                          <button
+                            key={doc.id}
+                            type="button"
+                            className="kb-chat__cite"
+                            onClick={() => {
+                              showToast(`Скачивание «${doc.title}»`);
+                              openPreview(doc, citeDocs);
+                            }}
+                          >
+                            <EntityChip kind="file" doc={doc} />
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                )}
                 <div className="kb-chat__feedback" role="group" aria-label="Оценка ответа">
                   <Tooltip content="Нравится" position="bottom">
                     <IconButton
@@ -625,7 +681,7 @@ export function AssistantPage() {
           {thinking ? (
             <div className="kb-chat__bubble kb-chat__bubble--typing" aria-live="polite">
               <Text as="p" variant="body-sm" color="secondary" className="kb-chat__bubble-text">
-                Думаю…
+                {thinkingLabel}
               </Text>
             </div>
           ) : null}
@@ -636,16 +692,20 @@ export function AssistantPage() {
 
         {hints && hints.length > 0 ? (
           <div className="kb-assistant__hints" aria-label="Подсказки">
-            {hints.map((hint) => (
-              <Chip
-                key={hint}
-                size={stacked ? 'sm' : 'md'}
-                label={hint}
-                variant="tonal"
-                color="primary"
-                onClick={() => send(hint)}
-              />
-            ))}
+            {hints.map((hint) => {
+              const confirmYes = turn.presentation === 'alert' && hint === 'Да';
+              const confirmNo = turn.presentation === 'alert' && hint === 'Нет';
+              return (
+                <Chip
+                  key={hint}
+                  size={stacked ? 'sm' : 'md'}
+                  label={hint}
+                  variant={confirmYes ? 'contained' : 'tonal'}
+                  color={confirmYes ? 'error' : confirmNo ? 'neutral' : 'primary'}
+                  onClick={() => send(hint)}
+                />
+              );
+            })}
           </div>
         ) : null}
 

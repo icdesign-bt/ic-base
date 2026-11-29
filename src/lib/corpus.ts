@@ -33,7 +33,13 @@ function allFolders(): Folder[] {
 function allDocuments(): Document[] {
   const overlay = getCorpusOverlay();
   const removed = new Set(overlay.removedDocIds);
-  return [...BASE_DOCUMENTS, ...overlay.documents].filter((d) => !removed.has(d.id));
+  const overrides = new Map(overlay.documents.map((d) => [d.id, d]));
+  const baseIds = new Set(BASE_DOCUMENTS.map((d) => d.id));
+  const mergedBase = BASE_DOCUMENTS.map((d) => overrides.get(d.id) ?? d).filter(
+    (d) => !removed.has(d.id),
+  );
+  const created = overlay.documents.filter((d) => !baseIds.has(d.id) && !removed.has(d.id));
+  return [...mergedBase, ...created];
 }
 
 const FOLDER_SCOPE_TITLES: Record<FolderScope, string> = {

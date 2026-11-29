@@ -7,6 +7,10 @@ import type { IntentId } from '@/types/knowledge';
 
 export type AssistantScenarioId = IntentId;
 
+export type AssistantTurnEffect = 'ic_apply_doc_fixes';
+
+export type AssistantMessagePresentation = 'default' | 'alert';
+
 export type AssistantTurn = {
   id: string;
   documentIds: string[];
@@ -16,6 +20,22 @@ export type AssistantTurn = {
   followUpHints?: string[];
   /** Фразы, по которым попадаем в этот шаг из текущего. */
   matchPhrases?: string[];
+  /** Если задано — шаг доступен только из перечисленных turnId. */
+  fromTurnIds?: string[];
+  /** Задержка «думаю…» перед ответом (мс). */
+  thinkMs?: number;
+  /** Подпись прелоадера вместо «Думаю…». */
+  thinkingLabel?: string;
+  /** Мок side-effect при входе в шаг. */
+  onEnter?: AssistantTurnEffect;
+  /** Как рисовать ответ в чате (confirm = warning Alert). */
+  presentation?: AssistantMessagePresentation;
+  /** Заголовок для presentation: 'alert'. */
+  alertTitle?: string;
+  /** Тип Alert из ic-kit. */
+  alertType?: 'primary' | 'secondary' | 'success' | 'error' | 'warning';
+  /** Файлы-вложения под текстом ответа (чипы в пузыре). */
+  citeDocumentIds?: string[];
 };
 
 export type AssistantFlow = {
@@ -79,6 +99,21 @@ const IC_2027 = [
   'doc-ic-ideas',
 ];
 
+/** Источники для сверки расхождений. */
+const IC_CHECK = ['doc-ic-brief', 'doc-ic-program', 'doc-ic-stands'];
+
+/** Пакет для оргкомитета: архив + актуальные материалы 2027. */
+const IC_ORG_PACK = [
+  'doc-ic-pack-archive',
+  'doc-ic-pack-orgcommittee',
+  'doc-ic-deck-draft-ai',
+  'doc-ic-brief',
+  'doc-ic-program',
+  'doc-ic-stands',
+  'doc-ic-map',
+  'doc-ic-ideas',
+];
+
 /** —— 2. Как завести инициативу —— */
 const RND_PACK = [
   'doc-rnd-instruction',
@@ -124,21 +159,27 @@ export const ASSISTANT_FLOWS: Record<AssistantScenarioId, AssistantFlow> = {
     ],
     initialTurnId: 'all_years',
     fallbackHint:
-      'Могу сузить выдачу: «Только файлы предстоящего мероприятия» или «А где экселька с идеями?».',
+      'Могу сузить выдачу, сверить бриф с программой или собрать пакет для оргкомитета.',
     turns: {
       all_years: {
         id: 'all_years',
         documentIds: IC_ALL,
         answer:
           'Собрал файлы по Инновационной столице за 2025–2027 годы: актуальный пакет предстоящего мероприятия и архив прошлых лет. В выдаче — материалы; можно открыть превью любого файла.',
-        followUpHints: ['Только файлы предстоящего мероприятия', 'А где экселька с идеями?'],
+        followUpHints: [
+          'Только файлы предстоящего мероприятия',
+          'Есть ли расхождения между брифом и программой?',
+          'Собери пакет для оргкомитета',
+          'Топ скачиваний по данным файлам',
+        ],
       },
       upcoming_2027: {
         id: 'upcoming_2027',
         documentIds: IC_2027,
         answer:
           'Оставил только материалы предстоящего мероприятия «Инновационная столица 2027»: бриф, программа, стенды, презентация, схема и экселька с идеями. Архив 2025–2026 убрал из выдачи.',
-        followUpHints: ['А где экселька с идеями?'],
+        // Внутри сужения — только продолжение этой ветки; другие развилки — через rewind.
+        followUpHints: ['Эксель с идеями выступлений'],
         matchPhrases: [
           'только файлы предстоящего мероприятия',
           'только предстоящее мероприятие',
@@ -146,14 +187,17 @@ export const ASSISTANT_FLOWS: Record<AssistantScenarioId, AssistantFlow> = {
           'предстоящее мероприятие',
           'убери архив',
           'только актуальное',
+          'вернуться к сужению на 2027',
+          'вернуться к сужению',
         ],
       },
       ideas_excel: {
         id: 'ideas_excel',
         documentIds: ['doc-ic-ideas'],
         answer:
-          'Нашёл эксельку с идеями — «Идеи и предложения по Инновационной столице 2027». Выдачу сузил до этого файла.',
+          'Нашёл эксель с идеями выступлений — «Идеи и предложения по Инновационной столице 2027». Выдачу сузил до этого файла.',
         matchPhrases: [
+          'эксель с идеями выступлений',
           'а где экселька с идеями',
           'где экселька с идеями',
           'экселька с идеями',
@@ -161,6 +205,119 @@ export const ASSISTANT_FLOWS: Record<AssistantScenarioId, AssistantFlow> = {
           'идеи и предложения',
           'файл с идеями',
           'таблица с идеями',
+          'идеи выступлений',
+        ],
+      },
+      discrepancy_check: {
+        id: 'discrepancy_check',
+        documentIds: IC_CHECK,
+        answer:
+          'Сверил бриф, программу и таблицу стендов — нашёл 3 расхождения:\n\n1. Дата\nВ брифе — «12 февраля 2027», в программе — «12–13 февраля 2027».\n\n2. Площадка\nБриф фиксирует павильон «Цифра», программа пишет «согласуется с ДТ».\n\n3. Число стендов\nБриф — 12, программа — 11, в Excel сейчас только 5 строк.\n\nВ выдаче — три исходника. Можно открыть превью или исправить данные на актуальные.',
+        // В ветке сверки — только правка; остальные ветки — через стрелку «вернуться к шагу».
+        followUpHints: ['Исправь данные на актуальные'],
+        matchPhrases: [
+          'есть ли расхождения между брифом и программой',
+          'расхождения между брифом и программой',
+          'сверь бриф и программу',
+          'свери бриф с программой',
+          'проверь расхождения',
+          'есть ли расхождения',
+          'расхождения в документах',
+          'сверка документов',
+          'конфликты в материалах',
+          'цифры не сходятся',
+          'вернуться к сверке',
+        ],
+      },
+      fix_confirm: {
+        id: 'fix_confirm',
+        documentIds: IC_CHECK,
+        presentation: 'alert',
+        alertType: 'warning',
+        alertTitle: 'Подтверждаете изменение документов?',
+        answer:
+          'Будут обновлены:\n• Бриф мероприятия «Инновационная столица»\n• Программа дня · Инновационная столица · февраль 2027\n• Список стендов и ответственных.xlsx\n\nАктуальная версия: дата 12 февраля 2027, площадка павильон «Цифра», 5 подтверждённых стендов по таблице.',
+        followUpHints: ['Да', 'Нет'],
+        matchPhrases: [
+          'исправь данные на актуальные',
+          'исправить данные на актуальные',
+          'исправь данные',
+          'приведи к актуальным',
+          'обнови документы по сверке',
+        ],
+      },
+      fix_applied: {
+        id: 'fix_applied',
+        documentIds: IC_CHECK,
+        answer:
+          'Документы успешно исправлены, расхождений больше нет.\n\nБриф, программа и таблица стендов приведены к одной версии. Рекомендую уведомить ответственного за материалы мероприятия.',
+        followUpHints: ['Уведомить Фатеева Катерина об изменении файлов'],
+        matchPhrases: ['да', 'да подтверждаю', 'подтверждаю', 'согласен', 'ок исправь'],
+        fromTurnIds: ['fix_confirm'],
+        thinkMs: 4000,
+        thinkingLabel: 'Вношу правки в документы…',
+        onEnter: 'ic_apply_doc_fixes',
+      },
+      fix_cancelled: {
+        id: 'fix_cancelled',
+        documentIds: IC_CHECK,
+        answer:
+          'Оставил документы без изменений. Расхождения по-прежнему отмечены — могу вернуться к сверке или исправить данные позже.',
+        followUpHints: ['Исправь данные на актуальные'],
+        matchPhrases: ['нет', 'не надо', 'отмена', 'не подтверждаю', 'не меняй'],
+        fromTurnIds: ['fix_confirm'],
+      },
+      notify_fateeva: {
+        id: 'notify_fateeva',
+        documentIds: IC_CHECK,
+        answer:
+          'Уведомление отправлено Фатеевой Екатерине и другим участникам рабочей папки.',
+        matchPhrases: [
+          'уведомить фатеева катерина об изменении файлов',
+          'уведомить фатееву катерину',
+          'уведомить фатеева',
+          'уведомить катерину',
+          'уведоми фатееву',
+        ],
+      },
+      assemble_pack: {
+        id: 'assemble_pack',
+        documentIds: IC_ORG_PACK,
+        citeDocumentIds: ['doc-ic-pack-archive'],
+        answer:
+          'Собрал пакет для оргкомитета по материалам ИС 2027: опись состава, черновик презентации (ИИ) и исходники (бриф, программа, стенды, схема, идеи).',
+        matchPhrases: [
+          'собери пакет для оргкомитета',
+          'пакет для оргкомитета',
+          'собери презентацию по материалам',
+          'сгенерируй презентацию по материалам 2027',
+          'сгенерируй презентацию',
+          'собрать пакет',
+          'упакуй материалы для оргкомитета',
+          'сделай презентацию из материалов',
+          'вернуться к сборке пакета',
+          'вернуться к сборке',
+        ],
+      },
+      download_stats: {
+        id: 'download_stats',
+        documentIds: [
+          'doc-ic-brief',
+          'doc-ic-program',
+          'doc-ic-deck',
+          'doc-ic-stands',
+          'doc-ic-ideas',
+        ],
+        answer:
+          'По мок-аналитике скачиваний материалов ИС 2027:\n\n1. Бриф мероприятия — 48 скачиваний\n2. Программа дня — 36\n3. Презентация для гостей — 29\n4. Список стендов — 17\n5. Идеи и предложения — 9\n\nАрхив 2025 почти не открывали за 90 дней.',
+        matchPhrases: [
+          'топ скачиваний по данным файлам',
+          'топ скачиваний по ис',
+          'топ скачиваний',
+          'что чаще скачивают',
+          'что чаще всего скачивают по ис',
+          'аналитика скачиваний',
+          'вернуться к топ скачиваний',
         ],
       },
     },
@@ -416,9 +573,14 @@ export function matchAssistantFollowUp(
   currentTurnId: string,
 ): string | null {
   const flow = ASSISTANT_FLOWS[scenarioId];
-  const candidates = Object.values(flow.turns).filter(
-    (t) => t.id !== currentTurnId && t.matchPhrases && t.matchPhrases.length > 0,
-  );
+  const candidates = Object.values(flow.turns).filter((t) => {
+    if (t.id === currentTurnId) return false;
+    if (!t.matchPhrases || t.matchPhrases.length === 0) return false;
+    if (t.fromTurnIds && t.fromTurnIds.length > 0 && !t.fromTurnIds.includes(currentTurnId)) {
+      return false;
+    }
+    return true;
+  });
 
   let best: { id: string; score: number } | null = null;
   for (const turn of candidates) {
@@ -427,7 +589,8 @@ export function matchAssistantFollowUp(
       const p = normalize(phrase);
       if (!q || !p) continue;
       let score = 0;
-      if (p.includes(q) || q.includes(p)) score = 1;
+      if (p === q) score = 1;
+      else if (p.includes(q) || q.includes(p)) score = p.length <= 3 || q.length <= 3 ? 0.5 : 1;
       else {
         const qTokens = q.split(' ').filter((t) => t.length > 2);
         const pTokens = p.split(' ').filter((t) => t.length > 2);
@@ -435,6 +598,8 @@ export function matchAssistantFollowUp(
         const hit = qTokens.filter((t) => pTokens.some((pt) => pt.includes(t) || t.includes(pt)));
         score = hit.length / qTokens.length;
       }
+      // Короткие «да»/«нет» — только точное совпадение
+      if ((p === 'да' || p === 'нет') && q !== p) continue;
       if (score >= 0.55 && (!best || score > best.score)) {
         best = { id: turn.id, score };
       }

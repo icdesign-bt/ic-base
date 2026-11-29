@@ -69,7 +69,13 @@ export type AssistantThreadMessage = {
 
 /** Канонические пути демо до 3-го шага (справочно / для resume). */
 export const ASSISTANT_DEMO_PATHS: Record<AssistantScenarioId, string[]> = {
-  innovacapital: ['all_years', 'upcoming_2027', 'ideas_excel'],
+  innovacapital: [
+    'all_years',
+    'upcoming_2027',
+    'discrepancy_check',
+    'fix_confirm',
+    'fix_applied',
+  ],
   start_initiative: ['rnd_pack', 'templates', 'backlog'],
   acl_sensitive: ['apparatus_pack', 'closed_only', 'apparatus_index'],
   meeting_knowledge: ['meet_pack', 'standup_card', 'howto'],
