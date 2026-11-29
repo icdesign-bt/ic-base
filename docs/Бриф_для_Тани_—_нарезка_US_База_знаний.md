@@ -102,8 +102,8 @@
 
 | Артефакт | Ссылка |
 |----------|--------|
-| Питч HTML 16:9 | https://github.com/icdesign-bt/ic-base/blob/main/docs/pitch/БЗ-2.0-пре-скрининг.html |
-| Питч PDF | https://github.com/icdesign-bt/ic-base/blob/main/docs/pitch/БЗ-2.0-пре-скрининг.pdf |
+| Питч HTML 16:9 | https://github.com/icdesign-bt/ic-base/blob/main/docs/pitch/БЗ-2.0-stand-up.html |
+| Питч PDF | https://github.com/icdesign-bt/ic-base/blob/main/docs/pitch/БЗ-2.0-stand-up.pdf |
 | Talking sheet (короткие фразы) | https://github.com/icdesign-bt/ic-base/blob/main/docs/питч-talking-sheet.md |
 | ЕДИ | https://github.com/icdesign-bt/ic-base/blob/main/docs/ЕДИ-База-знаний-2.0.md |
 | Демо-скрипт ~8 мин | https://github.com/icdesign-bt/ic-base/blob/main/docs/фаза-4-демо-скрипт.md |

@@ -308,10 +308,6 @@ export const ASSISTANT_FLOWS: Record<AssistantScenarioId, AssistantFlow> = {
         composerPlaceholder: 'Уточните запрос…',
         artifactTabs: ['files'],
         defaultArtifactTab: 'files',
-        matchReasons: {
-          'doc-ic-ideas':
-            'Строка «Оформление задника» · LED-стенка + бренд ИС · в согласовании с ДТ',
-        },
         primaryCtas: [
           {
             id: 'open-backdrop-row',
@@ -321,7 +317,7 @@ export const ASSISTANT_FLOWS: Record<AssistantScenarioId, AssistantFlow> = {
           },
         ],
         answer:
-          'В экселе нашёл строку про оформление задника:\n\n• Тема: оформление задника сцены\n• Решение: LED-стенка + бренд ИС\n• Статус: в согласовании с ДТ\n\nВыдача — тот же файл «Идеи и предложения по Инновационной столице 2027»; в превью строка подсвечена.',
+          'В экселе нашёл строку про оформление задника:\n\n• Тема: оформление задника сцены\n• Решение: LED-стенка + бренд ИС\n• Статус: в согласовании с ДТ',
         matchPhrases: [
           'найди в экселе оформление задника',
           'оформление задника',

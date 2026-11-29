@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export docs/pitch/БЗ-2.0-пре-скрининг.html → PDF 16:9 (поскриновые скриншоты)."""
+"""Export docs/pitch/БЗ-2.0-stand-up.html → PDF 16:9 (поскриновые скриншоты)."""
 
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-HTML = ROOT / "docs/pitch/БЗ-2.0-пре-скрининг.html"
-PDF = ROOT / "docs/pitch/БЗ-2.0-пре-скрининг.pdf"
+HTML = ROOT / "docs/pitch/БЗ-2.0-stand-up.html"
+PDF = ROOT / "docs/pitch/БЗ-2.0-stand-up.pdf"
 CHROME = Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 W, H = 1600, 900
 SLIDES = 11

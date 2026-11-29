@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Заполнить docs/pitch/БЗ-2.0-пре-скрининг.pptx: только 3 слайда до пре-скрининга."""
+"""Заполнить docs/pitch/БЗ-2.0-stand-up.pptx (legacy pptx-пайплайн)."""
 
 from __future__ import annotations
 
@@ -11,8 +11,8 @@ from pptx.oxml.ns import qn
 from pptx.util import Pt
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "docs/pitch/БЗ-2.0-пре-скрининг.pptx"
-BACKUP = ROOT / "docs/pitch/БЗ-2.0-пре-скрининг.шаблон-копия.pptx"
+OUT = ROOT / "docs/pitch/БЗ-2.0-stand-up.pptx"
+BACKUP = ROOT / "docs/pitch/БЗ-2.0-stand-up.шаблон-копия.pptx"
 SRC = OUT
 
 DARK = RGBColor(0x11, 0x13, 0x18)
