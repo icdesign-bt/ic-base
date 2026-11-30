@@ -41,7 +41,10 @@ export function DocumentTile({
   };
 
   return (
-    <div className={`kb-file-tile-wrap${selected ? ' is-selected' : ''}`}>
+    <div
+      className={`kb-file-tile-wrap${selected ? ' is-selected' : ''}`}
+      data-doc-id={selectable ? doc.id : undefined}
+    >
       <div
         className={`kb-file-preview-card kb-file-preview-card--${size}${fav ? ' is-favorite' : ''}${selected ? ' is-selected' : ''}`}
       >

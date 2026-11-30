@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Avatar, Button, Text } from 'ic-kit';
 import { ThemeSwitcher } from '@/components/layout/ThemeSwitcher';
+import { canAccessAdmin } from '@/lib/acl';
 import { CURRENT_USER } from '@/lib/currentUser';
 import { ROLES } from '@/mocks/roles';
 import { resetNotificationsToDemo } from '@/utils/notificationsStorage';
@@ -139,7 +140,7 @@ export function HeaderSettings({ avatarTo = '/dashboard', layout = 'toolbar' }: 
           </div>
 
           <Text as="p" variant="label-md-bold" className="kb-settings-panel__label">
-            Роль (админ-права, мок)
+            Роль
           </Text>
           <div className="kb-settings-panel__roles" role="radiogroup" aria-label="Роль доступа">
             {ROLES.map((r) => (
@@ -160,6 +161,26 @@ export function HeaderSettings({ avatarTo = '/dashboard', layout = 'toolbar' }: 
               </label>
             ))}
           </div>
+
+          {canAccessAdmin(role) ? (
+            <>
+              <Text as="p" variant="label-md-bold" className="kb-settings-panel__label">
+                Администрирование
+              </Text>
+              <Button
+                size="md"
+                color="primary"
+                variant="tonal"
+                className="kb-settings-panel__action"
+                onClick={() => {
+                  setOpen(false);
+                  navigate('/admin/requests');
+                }}
+              >
+                Открыть администрирование
+              </Button>
+            </>
+          ) : null}
 
           <Text as="p" variant="label-md-bold" className="kb-settings-panel__label">
             Тема

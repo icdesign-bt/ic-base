@@ -1,8 +1,9 @@
-import { canView } from '@/lib/acl';
+import { canManageInFolder, canView } from '@/lib/acl';
 import { getCorpusOverlay } from '@/lib/corpusOverlay';
 import { formatSizeFromKb } from '@/lib/format';
 import { DOCUMENTS as BASE_DOCUMENTS, FOLDERS as BASE_FOLDERS } from '@/mocks/corpusData';
 import { FREQUENT_ITEMS, type FrequentItem } from '@/mocks/frequent';
+import { MY_FOLDERS_ROOT_ID } from '@/mocks/folders';
 import { getLastMeeting, MEETINGS } from '@/mocks/meetings';
 import { RECENT_DOCUMENTS, RECENT_QUERIES } from '@/mocks/recent';
 import { USER_UPLOADED_ITEMS } from '@/mocks/uploaded';
@@ -108,16 +109,54 @@ export function getFolder(id: string): Folder | undefined {
   return allFolders().find((f) => f.id === id);
 }
 
-/** Папка текущего пользователя (мок «ваши файлы и папки»). */
+/** Папка лежит в поддереве rootId (включая сам root). */
+export function isFolderUnder(folderId: string, rootId: string): boolean {
+  let cur: Folder | undefined = getFolder(folderId);
+  while (cur) {
+    if (cur.id === rootId) return true;
+    cur = cur.parentId ? getFolder(cur.parentId) : undefined;
+  }
+  return false;
+}
+
+/** Личная папка пользователя (раздел «Мои файлы и папки» / загруженные). */
 export function isOwnedFolder(folderId: string): boolean {
+  if (isFolderUnder(folderId, MY_FOLDERS_ROOT_ID)) return true;
   return USER_UPLOADED_ITEMS.some(
     (item) => item.kind === 'folder' && item.folderId === folderId,
   );
 }
 
-/** Можно ли загружать / создавать внутри папки для роли. */
+/** Подпапки в «Мои папки» для сайдбара раздела. */
+export function listMyFolders(role: RoleId): Folder[] {
+  return listChildFoldersForRole(MY_FOLDERS_ROOT_ID, role);
+}
+
+/** Можно ли загружать / создавать / удалять / редактировать в папке. */
 export function canManageFolder(folder: Folder, role: RoleId): boolean {
-  return canView(folder.acl, role);
+  if (!canView(folder.acl, role)) return false;
+  return canManageInFolder(folder.id, role, isFolderUnder);
+}
+
+/** Сколько сущностей в папке скрыто ACL от роли (для баннера пользователю). */
+export function hiddenInFolderCounts(
+  folderId: string,
+  role: RoleId,
+): { hiddenFiles: number; hiddenFolders: number } {
+  if (role !== 'user') return { hiddenFiles: 0, hiddenFolders: 0 };
+
+  const allChildFolders = allFolders().filter((f) => f.parentId === folderId);
+  const allChildDocs = allDocuments().filter((d) => d.folderId === folderId);
+
+  const visibleFolders = allChildFolders.filter((f) => canView(f.acl, role));
+  const visibleDocs = allChildDocs.filter(
+    (d) => canView(d.acl, role) && canView(getFolder(d.folderId)?.acl ?? [], role),
+  );
+
+  return {
+    hiddenFiles: Math.max(0, allChildDocs.length - visibleDocs.length),
+    hiddenFolders: Math.max(0, allChildFolders.length - visibleFolders.length),
+  };
 }
 
 /**
@@ -144,7 +183,9 @@ export function listFoldersForRole(role: RoleId): Folder[] {
 
 /** Папки верхнего уровня в сайдбаре. */
 export function listRootFoldersForRole(role: RoleId): Folder[] {
-  return listFoldersForRole(role).filter((f) => f.parentId === 'fld-root');
+  return listFoldersForRole(role).filter(
+    (f) => f.parentId === 'fld-root' && f.id !== MY_FOLDERS_ROOT_ID,
+  );
 }
 
 /** Подпапки внутри папки (с учётом ACL). */

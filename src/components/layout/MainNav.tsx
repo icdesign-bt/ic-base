@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { NAV_ITEMS } from '@/components/layout/navItems';
+import { navItemsForRole } from '@/components/layout/navItems';
+import { useApp } from '@/state/AppContext';
 
 type Props = {
   navRootRef?: RefObject<HTMLElement | null>;
@@ -8,11 +9,13 @@ type Props = {
 
 export function MainNav({ navRootRef }: Props) {
   const { pathname } = useLocation();
+  const { role } = useApp();
+  const navItems = useMemo(() => navItemsForRole(role), [role]);
   const navRef = useRef<HTMLElement>(null);
   const itemRefs = useRef<Map<string, HTMLAnchorElement>>(new Map());
   const [indicator, setIndicator] = useState({ left: 0, width: 0, ready: false });
 
-  const activeTo = NAV_ITEMS.find((item) => item.match(pathname))?.to ?? null;
+  const activeTo = navItems.find((item) => item.match(pathname))?.to ?? null;
 
   useLayoutEffect(() => {
     const nav = navRef.current;
@@ -42,7 +45,7 @@ export function MainNav({ navRootRef }: Props) {
       ro.disconnect();
       window.removeEventListener('resize', update);
     };
-  }, [activeTo, pathname]);
+  }, [activeTo, pathname, navItems]);
 
   return (
     <nav
@@ -61,7 +64,7 @@ export function MainNav({ navRootRef }: Props) {
         }}
         aria-hidden
       />
-      {NAV_ITEMS.map((item) => (
+      {navItems.map((item) => (
         <NavLink
           key={item.to}
           to={item.to}

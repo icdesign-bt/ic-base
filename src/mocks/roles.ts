@@ -8,20 +8,23 @@ export type RoleOption = {
 
 export const ROLES: RoleOption[] = [
   {
-    id: 'apparatus',
-    label: 'Аппарат руководителя',
-    description: 'Видит чувствительные материалы аппарата',
+    id: 'admin',
+    label: 'Администратор',
+    description: 'Полный доступ: файлы, папки и администрирование',
   },
   {
-    id: 'hr',
-    label: 'HR',
-    description: 'Видит кадровые документы',
+    id: 'dept_head',
+    label: 'Руководитель управления',
+    description: 'Видит всё; управляет только «Цифровое развитие»',
   },
   {
-    id: 'employee',
-    label: 'Сотрудник отдела',
-    description: 'Общий контур без закрытых папок',
+    id: 'user',
+    label: 'Пользователь',
+    description: 'Только папки и файлы, к которым выдан доступ',
   },
 ];
 
-export const DEFAULT_ROLE: RoleId = 'apparatus';
+export const DEFAULT_ROLE: RoleId = 'admin';
+
+/** Корень управления, где руководитель может создавать/удалять/редактировать. */
+export const DEPT_HEAD_MANAGE_ROOT_ID = 'fld-design';

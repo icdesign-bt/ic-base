@@ -38,7 +38,7 @@ export function ScopeFoldersPage() {
     );
   }
 
-  const canCreate = folderScope === 'shared';
+  const canCreate = folderScope === 'shared' && role === 'admin';
 
   return (
     <div className="kb-page">

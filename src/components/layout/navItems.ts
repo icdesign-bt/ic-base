@@ -1,26 +1,41 @@
-export const NAV_ITEMS = [
+import type { RoleId } from '@/types/knowledge';
+
+export type NavItem = {
+  to: string;
+  label: string;
+  icon: string;
+  match: (path: string) => boolean;
+  /** Если задано — пункт виден только этим ролям. */
+  roles?: RoleId[];
+};
+
+export const NAV_ITEMS: NavItem[] = [
   {
     to: '/folders/management',
     label: 'Папки управлений',
     icon: 'Commerce/Buildings',
-    match: (path: string) => path.startsWith('/folders/management'),
+    match: (path) => path.startsWith('/folders/management'),
   },
   {
     to: '/folders/shared',
     label: 'Общие файлы и папки',
     icon: 'Office & Editing/FolderSimple',
-    match: (path: string) => path.startsWith('/folders/shared'),
+    match: (path) => path.startsWith('/folders/shared'),
   },
   {
     to: '/popular',
     label: 'Популярные',
     icon: 'Math & Finances/TrendUp',
-    match: (path: string) => path.startsWith('/popular') || path.startsWith('/library/frequent'),
+    match: (path) => path.startsWith('/popular') || path.startsWith('/library/frequent'),
   },
   {
     to: '/favorites',
-    label: 'Избранное',
+    label: 'Мои файлы и папки',
     icon: 'Communication/Star',
-    match: (path: string) => path.startsWith('/favorites'),
+    match: (path) => path.startsWith('/favorites'),
   },
-] as const;
+];
+
+export function navItemsForRole(role: RoleId): NavItem[] {
+  return NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(role));
+}

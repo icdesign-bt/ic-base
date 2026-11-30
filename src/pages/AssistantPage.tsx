@@ -16,6 +16,7 @@ import { ArtifactSkeleton } from '@/components/docs/ArtifactSkeleton';
 import { DocumentFileCard } from '@/components/docs/DocumentFileCard';
 import { DocumentTile } from '@/components/docs/DocumentTile';
 import { EntityChip } from '@/components/docs/EntityChip';
+import { ArchivePrepareDialog } from '@/components/docs/ArchivePrepareDialog';
 import { FolderSelectionBar } from '@/components/docs/FolderSelectionBar';
 import { FolderSortControl } from '@/components/docs/FolderSortControl';
 import { ViewModeToggle, type ViewMode } from '@/components/docs/ViewModeToggle';
@@ -155,13 +156,12 @@ export function AssistantPage() {
   const [initialThinking, setInitialThinking] = useState(false);
   const [entered, setEntered] = useState(false);
   const stacked = useMediaQuery('(max-width: 900px)');
-  const [artifactsView, setArtifactsView] = useState<ViewMode>(() =>
-    typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches
-      ? 'list'
-      : 'grid',
-  );
+  const [artifactsView, setArtifactsView] = useState<ViewMode>('grid');
   const [sortFilters, setSortFilters] = useState<FolderFilterState>(DEFAULT_FOLDER_FILTERS);
   const [selectedDocIds, setSelectedDocIds] = useState<string[]>([]);
+  const [archiveJob, setArchiveJob] = useState<{ fileName: string; count: number } | null>(
+    null,
+  );
   const [artifactTab, setArtifactTab] = useState<string>('files');
   const [diffTruth, setDiffTruth] = useState<DiffTruthPicks>(() => getDiffTruthPicks());
   const threadRef = useRef<HTMLDivElement>(null);
@@ -1189,14 +1189,14 @@ export function AssistantPage() {
         </>
       ) : null}
 
-      {selectedDocIds.length > 0 ? (
+      {selectedDocIds.length > 0 && !archiveJob ? (
         <FolderSelectionBar
           count={selectedDocIds.length}
           onDownloadArchive={() => {
-            showToast(
-              `Архив «выдача-${selectedDocIds.length}.zip» · ${selectedDocIds.length} файл(ов)`,
-            );
-            setSelectedDocIds([]);
+            setArchiveJob({
+              fileName: `выдача-${selectedDocIds.length}.zip`,
+              count: selectedDocIds.length,
+            });
           }}
           onDelete={() => {
             if (!window.confirm(`Удалить выбранные файлы (${selectedDocIds.length})?`)) return;
@@ -1208,6 +1208,19 @@ export function AssistantPage() {
           onClear={() => setSelectedDocIds([])}
         />
       ) : null}
+
+      <ArchivePrepareDialog
+        open={Boolean(archiveJob)}
+        fileName={archiveJob?.fileName ?? 'выдача.zip'}
+        fileCount={archiveJob?.count ?? 0}
+        onDone={() => {
+          const name = archiveJob?.fileName ?? 'выдача.zip';
+          const count = archiveJob?.count ?? 0;
+          setArchiveJob(null);
+          setSelectedDocIds([]);
+          showToast(`Скачан «${name}» · ${count} файл(ов)`);
+        }}
+      />
     </div>
   );
 }

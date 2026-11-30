@@ -1,13 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { EmptyState, Icon, IconButton, Text } from 'ic-kit';
+import { ArchivePrepareDialog } from '@/components/docs/ArchivePrepareDialog';
 import { CollectionSearch } from '@/components/docs/CollectionSearch';
 import { DocumentFileCard } from '@/components/docs/DocumentFileCard';
 import { DocumentTile } from '@/components/docs/DocumentTile';
 import { FavoritesTreeNav } from '@/components/docs/FavoritesTreeNav';
 import { FolderCard } from '@/components/docs/FolderCard';
 import { FolderFilters, useFilteredDocs } from '@/components/docs/FolderFilters';
+import { FolderSelectionBar } from '@/components/docs/FolderSelectionBar';
 import { FolderSortControl } from '@/components/docs/FolderSortControl';
 import { ViewModeToggle, type ViewMode } from '@/components/docs/ViewModeToggle';
+import { useDocSelection } from '@/hooks/useDocSelection';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { frequentItemsForRole } from '@/lib/corpus';
 import {
@@ -17,11 +20,15 @@ import {
 import { useApp } from '@/state/AppContext';
 
 export function PopularPage() {
-  const { role } = useApp();
+  const { role, showToast } = useApp();
   const isNarrow = useMediaQuery('(max-width: 960px)');
   const [filters, setFilters] = useState<FolderFilterState>(DEFAULT_FOLDER_FILTERS);
   const [treeOpen, setTreeOpen] = useState(false);
   const [filesView, setFilesView] = useState<ViewMode>('grid');
+  const [archiveJob, setArchiveJob] = useState<{ fileName: string; count: number } | null>(
+    null,
+  );
+  const pageRef = useRef<HTMLDivElement>(null);
 
   const items = useMemo(() => frequentItemsForRole(role), [role]);
 
@@ -42,12 +49,30 @@ export function PopularPage() {
   );
 
   const docs = useFilteredDocs(docsAll, filters);
+  const visibleDocIds = useMemo(() => docs.map((d) => d.id), [docs]);
+
+  const {
+    selectionCount,
+    marqueeRect,
+    isSelected,
+    allSelected,
+    toggleDoc,
+    clearSelection,
+    toggleSelectAll,
+  } = useDocSelection({
+    visibleIds: visibleDocIds,
+    containerRef: pageRef,
+    enabled: docs.length > 0 && !archiveJob,
+  });
 
   const emptyBase = items.length === 0;
   const emptyFiltered = foldersAll.length === 0 && docs.length === 0;
 
   return (
-    <div className="kb-page kb-page--popular">
+    <div
+      ref={pageRef}
+      className={`kb-page kb-page--popular${marqueeRect ? ' is-marquee-selecting' : ''}`}
+    >
       <div className="kb-page__heading kb-page__heading--favorites">
         <Text as="h1" variant="heading-h4" className="kb-page__title">
           Популярные
@@ -138,19 +163,41 @@ export function PopularPage() {
                       <FolderSortControl value={filters} onChange={setFilters} />
                     </div>
                     <div className="kb-section__head-actions">
+                      <button
+                        type="button"
+                        className="kb-linkish"
+                        onClick={toggleSelectAll}
+                        disabled={docs.length === 0}
+                      >
+                        {allSelected ? 'Снять все' : 'Выбрать все'}
+                      </button>
                       <ViewModeToggle value={filesView} onChange={setFilesView} />
                     </div>
                   </div>
                   {filesView === 'list' ? (
                     <div className="kb-file-grid kb-file-grid--list">
                       {docs.map((doc) => (
-                        <DocumentFileCard key={doc.id} doc={doc} previewQueue={docs} />
+                        <DocumentFileCard
+                          key={doc.id}
+                          doc={doc}
+                          previewQueue={docs}
+                          selectable
+                          selected={isSelected(doc.id)}
+                          onToggleSelect={toggleDoc}
+                        />
                       ))}
                     </div>
                   ) : (
                     <div className="kb-file-preview-grid">
                       {docs.map((doc) => (
-                        <DocumentTile key={doc.id} doc={doc} previewQueue={docs} />
+                        <DocumentTile
+                          key={doc.id}
+                          doc={doc}
+                          previewQueue={docs}
+                          selectable
+                          selected={isSelected(doc.id)}
+                          onToggleSelect={toggleDoc}
+                        />
                       ))}
                     </div>
                   )}
@@ -160,6 +207,45 @@ export function PopularPage() {
           )}
         </div>
       </div>
+
+      {selectionCount > 0 && !archiveJob ? (
+        <FolderSelectionBar
+          count={selectionCount}
+          onDownloadArchive={() => {
+            setArchiveJob({
+              fileName: `популярные-${selectionCount}.zip`,
+              count: selectionCount,
+            });
+          }}
+          onClear={clearSelection}
+        />
+      ) : null}
+
+      <ArchivePrepareDialog
+        open={Boolean(archiveJob)}
+        fileName={archiveJob?.fileName ?? 'популярные.zip'}
+        fileCount={archiveJob?.count ?? 0}
+        onDone={() => {
+          const name = archiveJob?.fileName ?? 'популярные.zip';
+          const count = archiveJob?.count ?? 0;
+          setArchiveJob(null);
+          clearSelection();
+          showToast(`Скачан «${name}» · ${count} файл(ов)`);
+        }}
+      />
+
+      {marqueeRect ? (
+        <div
+          className="kb-marquee-rect"
+          style={{
+            left: marqueeRect.left,
+            top: marqueeRect.top,
+            width: marqueeRect.width,
+            height: marqueeRect.height,
+          }}
+          aria-hidden
+        />
+      ) : null}
     </div>
   );
 }

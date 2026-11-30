@@ -1,13 +1,16 @@
-import { useMemo, useState } from 'react';
-import { Button, EmptyState, Icon, IconButton, Input, Text } from 'ic-kit';
+import { useMemo, useRef, useState } from 'react';
+import { EmptyState, Icon, IconButton, Text } from 'ic-kit';
+import { ArchivePrepareDialog } from '@/components/docs/ArchivePrepareDialog';
 import { CollectionSearch } from '@/components/docs/CollectionSearch';
 import { DocumentFileCard } from '@/components/docs/DocumentFileCard';
 import { DocumentTile } from '@/components/docs/DocumentTile';
 import { FavoritesTreeNav } from '@/components/docs/FavoritesTreeNav';
 import { FolderCard } from '@/components/docs/FolderCard';
 import { FolderFilters, useFilteredDocs } from '@/components/docs/FolderFilters';
+import { FolderSelectionBar } from '@/components/docs/FolderSelectionBar';
 import { FolderSortControl } from '@/components/docs/FolderSortControl';
 import { ViewModeToggle, type ViewMode } from '@/components/docs/ViewModeToggle';
+import { useDocSelection } from '@/hooks/useDocSelection';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { folderStatsForRole, getDocument } from '@/lib/corpus';
 import {
@@ -22,8 +25,6 @@ export function FavoritesPage() {
     favoriteDocIds,
     favoriteFolderIds,
     favoriteCollections,
-    createFavoriteCollection,
-    deleteFavoriteCollection,
     addDocToFavoriteCollection,
     removeDocFromFavoriteCollection,
     showToast,
@@ -31,9 +32,12 @@ export function FavoritesPage() {
   const isNarrow = useMediaQuery('(max-width: 960px)');
   const [filters, setFilters] = useState<FolderFilterState>(DEFAULT_FOLDER_FILTERS);
   const [treeOpen, setTreeOpen] = useState(false);
-  const [filesView, setFilesView] = useState<ViewMode>('list');
-  const [newFolderName, setNewFolderName] = useState('');
+  const [filesView, setFilesView] = useState<ViewMode>('grid');
   const [addingTo, setAddingTo] = useState<string | null>(null);
+  const [archiveJob, setArchiveJob] = useState<{ fileName: string; count: number } | null>(
+    null,
+  );
+  const pageRef = useRef<HTMLDivElement>(null);
 
   const folders = useMemo(
     () =>
@@ -53,6 +57,38 @@ export function FavoritesPage() {
 
   const docs = useFilteredDocs(docsAll, filters);
 
+  const collectionDocsById = useMemo(() => {
+    return favoriteCollections.map((collection) => ({
+      collection,
+      docs: collection.docIds
+        .map((id) => getDocument(id))
+        .filter((d): d is NonNullable<typeof d> => Boolean(d)),
+    }));
+  }, [favoriteCollections]);
+
+  const visibleDocIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const { docs: collectionDocs } of collectionDocsById) {
+      for (const doc of collectionDocs) ids.add(doc.id);
+    }
+    for (const doc of docs) ids.add(doc.id);
+    return [...ids];
+  }, [collectionDocsById, docs]);
+
+  const {
+    selectionCount,
+    marqueeRect,
+    isSelected,
+    allSelected,
+    toggleDoc,
+    clearSelection,
+    toggleSelectAll,
+  } = useDocSelection({
+    visibleIds: visibleDocIds,
+    containerRef: pageRef,
+    enabled: visibleDocIds.length > 0 && !archiveJob,
+  });
+
   const emptyBase =
     favoriteFolderIds.length === 0 &&
     favoriteDocIds.length === 0 &&
@@ -60,25 +96,20 @@ export function FavoritesPage() {
   const emptyFiltered =
     folders.length === 0 && docs.length === 0 && favoriteCollections.length === 0;
 
-  function createFolder() {
-    const name = newFolderName.trim();
-    if (!name) return;
-    createFavoriteCollection(name);
-    setNewFolderName('');
-    showToast(`Папка «${name}» создана в избранном`);
-  }
-
   return (
-    <div className="kb-page kb-page--favorites">
+    <div
+      ref={pageRef}
+      className={`kb-page kb-page--favorites${marqueeRect ? ' is-marquee-selecting' : ''}`}
+    >
       <div className="kb-page__heading kb-page__heading--favorites">
         <Text as="h1" variant="heading-h4" className="kb-page__title">
-          Избранное
+          Мои файлы и папки
         </Text>
-        <div className="kb-folder-toolbar" role="toolbar" aria-label="Действия в избранном">
+        <div className="kb-folder-toolbar" role="toolbar" aria-label="Действия в моих файлах">
           {isNarrow ? (
             <IconButton
               className="kb-folder-toolbar__icon-btn"
-              aria-label="Структура избранного"
+              aria-label="Структура раздела"
               size="md"
               color="primary"
               variant="outlined"
@@ -93,7 +124,7 @@ export function FavoritesPage() {
       </div>
 
       <div className="kb-folder-body">
-        {!isNarrow ? <FavoritesTreeNav /> : null}
+        {!isNarrow ? <FavoritesTreeNav showCreateFolder /> : null}
 
         {isNarrow && treeOpen ? (
           <>
@@ -103,49 +134,23 @@ export function FavoritesPage() {
               aria-label="Закрыть дерево"
               onClick={() => setTreeOpen(false)}
             />
-            <FavoritesTreeNav mobileOpen onCloseMobile={() => setTreeOpen(false)} />
+            <FavoritesTreeNav
+              showCreateFolder
+              mobileOpen
+              onCloseMobile={() => setTreeOpen(false)}
+            />
           </>
         ) : null}
 
         <div className="kb-folder-main">
-          <section className="kb-section kb-favorites-create">
-            <Text as="h2" variant="subtitle-md-bold">
-              Свои папки в избранном
-            </Text>
-            <form
-              className="kb-favorites-create__form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                createFolder();
-              }}
-            >
-              <Input
-                size="md"
-                fullWidth
-                placeholder="Название папки"
-                value={newFolderName}
-                onChange={(e) => setNewFolderName(e.target.value)}
-                aria-label="Название папки в избранном"
-              />
-              <Button
-                size="md"
-                color="primary"
-                variant="contained"
-                type="submit"
-                disabled={!newFolderName.trim()}
-              >
-                Создать
-              </Button>
-            </form>
-          </section>
-
-          {favoriteCollections.map((collection) => {
-            const collectionDocs = collection.docIds
-              .map((id) => getDocument(id))
-              .filter((d): d is NonNullable<typeof d> => Boolean(d));
+          {collectionDocsById.map(({ collection, docs: collectionDocs }) => {
             const candidates = docsAll.filter((d) => !collection.docIds.includes(d.id));
             return (
-              <section key={collection.id} className="kb-section">
+              <section
+                key={collection.id}
+                id={`favcol-${collection.id}`}
+                className="kb-section kb-favorites-collection"
+              >
                 <div className="kb-section__head">
                   <div className="kb-section__title-row">
                     <Text as="h2" variant="subtitle-md-bold" className="kb-section__title">
@@ -153,6 +158,7 @@ export function FavoritesPage() {
                     </Text>
                   </div>
                   <div className="kb-section__head-actions">
+                    <ViewModeToggle value={filesView} onChange={setFilesView} />
                     <button
                       type="button"
                       className="kb-linkish"
@@ -161,17 +167,6 @@ export function FavoritesPage() {
                       }
                     >
                       {addingTo === collection.id ? 'Скрыть' : 'Добавить файл'}
-                    </button>
-                    <button
-                      type="button"
-                      className="kb-linkish"
-                      onClick={() => {
-                        if (!window.confirm(`Удалить папку «${collection.name}»?`)) return;
-                        deleteFavoriteCollection(collection.id);
-                        showToast(`Папка «${collection.name}» удалена`);
-                      }}
-                    >
-                      Удалить папку
                     </button>
                   </div>
                 </div>
@@ -182,9 +177,10 @@ export function FavoritesPage() {
                         Сначала добавьте файлы в избранное звёздочкой — затем сюда.
                       </Text>
                     ) : (
-                      <ul className="kb-favorites-add__list">
+                      <div className="kb-file-grid kb-file-grid--list kb-favorites-add__list">
                         {candidates.map((doc) => (
-                          <li key={doc.id}>
+                          <div key={doc.id} className="kb-favorites-add__row">
+                            <DocumentFileCard doc={doc} previewQueue={candidates} />
                             <button
                               type="button"
                               className="kb-linkish"
@@ -193,29 +189,58 @@ export function FavoritesPage() {
                                 showToast(`«${doc.title}» → ${collection.name}`);
                               }}
                             >
-                              + {doc.title}
+                              Добавить
                             </button>
-                          </li>
+                          </div>
                         ))}
-                      </ul>
+                      </div>
                     )}
                   </div>
                 ) : null}
                 {collectionDocs.length === 0 ? (
                   <Text as="p" variant="body-sm" color="secondary">
-                    Папка пуста
+                    Список пуст
                   </Text>
-                ) : (
+                ) : filesView === 'list' ? (
                   <div className="kb-file-grid kb-file-grid--list">
                     {collectionDocs.map((doc) => (
                       <div key={doc.id} className="kb-favorites-collection-item">
-                        <DocumentFileCard doc={doc} previewQueue={collectionDocs} />
+                        <DocumentFileCard
+                          doc={doc}
+                          previewQueue={collectionDocs}
+                          selectable
+                          selected={isSelected(doc.id)}
+                          onToggleSelect={toggleDoc}
+                        />
                         <button
                           type="button"
-                          className="kb-linkish"
+                          className="kb-favorites-collection-item__remove"
+                          aria-label={`Убрать «${doc.title}» из списка`}
                           onClick={() => removeDocFromFavoriteCollection(collection.id, doc.id)}
                         >
-                          Убрать из папки
+                          убрать из списка
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="kb-file-preview-grid">
+                    {collectionDocs.map((doc) => (
+                      <div key={doc.id} className="kb-favorites-collection-item">
+                        <DocumentTile
+                          doc={doc}
+                          previewQueue={collectionDocs}
+                          selectable
+                          selected={isSelected(doc.id)}
+                          onToggleSelect={toggleDoc}
+                        />
+                        <button
+                          type="button"
+                          className="kb-favorites-collection-item__remove"
+                          aria-label={`Убрать «${doc.title}» из списка`}
+                          onClick={() => removeDocFromFavoriteCollection(collection.id, doc.id)}
+                        >
+                          убрать из списка
                         </button>
                       </div>
                     ))}
@@ -228,7 +253,7 @@ export function FavoritesPage() {
           {emptyBase ? (
             <EmptyState
               title="Пока пусто"
-              description="Наведите на папку или файл и нажмите звёздочку, чтобы добавить в избранное. Можно создать свою папку выше."
+              description="Наведите на папку или файл и нажмите звёздочку, чтобы добавить в избранное. Можно создать свой список выше."
             />
           ) : emptyFiltered ? (
             <EmptyState
@@ -260,19 +285,41 @@ export function FavoritesPage() {
                       <FolderSortControl value={filters} onChange={setFilters} />
                     </div>
                     <div className="kb-section__head-actions">
+                      <button
+                        type="button"
+                        className="kb-linkish"
+                        onClick={toggleSelectAll}
+                        disabled={visibleDocIds.length === 0}
+                      >
+                        {allSelected ? 'Снять все' : 'Выбрать все'}
+                      </button>
                       <ViewModeToggle value={filesView} onChange={setFilesView} />
                     </div>
                   </div>
                   {filesView === 'list' ? (
                     <div className="kb-file-grid kb-file-grid--list">
                       {docs.map((doc) => (
-                        <DocumentFileCard key={doc.id} doc={doc} previewQueue={docs} />
+                        <DocumentFileCard
+                          key={doc.id}
+                          doc={doc}
+                          previewQueue={docs}
+                          selectable
+                          selected={isSelected(doc.id)}
+                          onToggleSelect={toggleDoc}
+                        />
                       ))}
                     </div>
                   ) : (
                     <div className="kb-file-preview-grid">
                       {docs.map((doc) => (
-                        <DocumentTile key={doc.id} doc={doc} previewQueue={docs} />
+                        <DocumentTile
+                          key={doc.id}
+                          doc={doc}
+                          previewQueue={docs}
+                          selectable
+                          selected={isSelected(doc.id)}
+                          onToggleSelect={toggleDoc}
+                        />
                       ))}
                     </div>
                   )}
@@ -282,6 +329,45 @@ export function FavoritesPage() {
           )}
         </div>
       </div>
+
+      {selectionCount > 0 && !archiveJob ? (
+        <FolderSelectionBar
+          count={selectionCount}
+          onDownloadArchive={() => {
+            setArchiveJob({
+              fileName: `мои-файлы-${selectionCount}.zip`,
+              count: selectionCount,
+            });
+          }}
+          onClear={clearSelection}
+        />
+      ) : null}
+
+      <ArchivePrepareDialog
+        open={Boolean(archiveJob)}
+        fileName={archiveJob?.fileName ?? 'мои-файлы.zip'}
+        fileCount={archiveJob?.count ?? 0}
+        onDone={() => {
+          const name = archiveJob?.fileName ?? 'мои-файлы.zip';
+          const count = archiveJob?.count ?? 0;
+          setArchiveJob(null);
+          clearSelection();
+          showToast(`Скачан «${name}» · ${count} файл(ов)`);
+        }}
+      />
+
+      {marqueeRect ? (
+        <div
+          className="kb-marquee-rect"
+          style={{
+            left: marqueeRect.left,
+            top: marqueeRect.top,
+            width: marqueeRect.width,
+            height: marqueeRect.height,
+          }}
+          aria-hidden
+        />
+      ) : null}
     </div>
   );
 }

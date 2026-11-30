@@ -1,9 +1,6 @@
-import { useMemo } from 'react';
-import { Text } from 'ic-kit';
+import { useEffect, useMemo, useState } from 'react';
 import { FrequentPreview } from '@/components/home/FrequentPreview';
 import { KbSearchBar } from '@/components/home/KbSearchBar';
-import { MixedItemsRow } from '@/components/home/MixedItemsRow';
-import { SectionTitleLink } from '@/components/home/SectionTitleLink';
 import {
   folderStatsForRole,
   frequentItemsForRole,
@@ -21,7 +18,9 @@ export function LandingSearch() {
   );
 }
 
-/** Блок избранного (если есть) и популярных под поиском. */
+type LandingTab = 'favorites' | 'popular';
+
+/** Избранное / Популярные — переключаемые табы, сетка по 4. */
 export function LandingFrequent() {
   const { role, favoriteDocIds, favoriteFolderIds } = useApp();
   const frequent = useMemo(() => frequentItemsForRole(role), [role]);
@@ -35,23 +34,66 @@ export function LandingFrequent() {
       .map((id) => getDocument(id))
       .filter((d): d is NonNullable<typeof d> => Boolean(d))
       .map((document) => ({ kind: 'document' as const, document }));
-    return [...folders, ...docs].slice(0, 8);
+    return [...folders, ...docs];
   }, [favoriteDocIds, favoriteFolderIds, role]);
 
+  const hasFavorites = favoriteItems.length > 0;
+  const [tab, setTab] = useState<LandingTab>(hasFavorites ? 'favorites' : 'popular');
+
+  useEffect(() => {
+    if (!hasFavorites && tab === 'favorites') setTab('popular');
+  }, [hasFavorites, tab]);
+
+  const active: LandingTab = hasFavorites ? tab : 'popular';
+  const items = active === 'favorites' ? favoriteItems : frequent;
+  const showAllTo = active === 'favorites' ? '/favorites' : '/popular';
+  const emptyLabel =
+    active === 'favorites'
+      ? 'Пока пусто — добавьте файлы звёздочкой'
+      : 'Пока нет часто используемых';
+
   return (
-    <div className="kb-landing-search__frequent-stack">
-      {favoriteItems.length > 0 ? (
-        <section className="kb-landing-search__frequent" aria-label="Избранное">
-          <SectionTitleLink title="Избранное" to="/favorites" />
-          <MixedItemsRow items={favoriteItems} />
-        </section>
-      ) : null}
-      <section className="kb-landing-search__frequent" aria-label="Популярные">
-        <Text as="h2" variant="subtitle-md-bold">
+    <section className="kb-landing-search__frequent" aria-label="Мои файлы и популярные">
+      <div className="kb-landing-freq-tabs" role="tablist" aria-label="Разделы">
+        {hasFavorites ? (
+          <button
+            type="button"
+            role="tab"
+            id="landing-tab-favorites"
+            aria-selected={active === 'favorites'}
+            aria-controls="landing-tab-panel"
+            className={`kb-landing-freq-tabs__tab${active === 'favorites' ? ' is-active' : ''}`}
+            onClick={() => setTab('favorites')}
+          >
+            Мои файлы
+          </button>
+        ) : null}
+        <button
+          type="button"
+          role="tab"
+          id="landing-tab-popular"
+          aria-selected={active === 'popular'}
+          aria-controls="landing-tab-panel"
+          className={`kb-landing-freq-tabs__tab${active === 'popular' ? ' is-active' : ''}`}
+          onClick={() => setTab('popular')}
+        >
           Популярные
-        </Text>
-        <FrequentPreview items={frequent} />
-      </section>
-    </div>
+        </button>
+      </div>
+      <div
+        id="landing-tab-panel"
+        role="tabpanel"
+        aria-labelledby={
+          active === 'favorites' ? 'landing-tab-favorites' : 'landing-tab-popular'
+        }
+      >
+        <FrequentPreview
+          key={active}
+          items={items}
+          showAllTo={showAllTo}
+          emptyLabel={emptyLabel}
+        />
+      </div>
+    </section>
   );
 }

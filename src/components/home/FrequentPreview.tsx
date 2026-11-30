@@ -7,10 +7,15 @@ import { documentsFromMixed, type FrequentEntry } from '@/lib/corpus';
 type Props = {
   items: FrequentEntry[];
   emptyLabel?: string;
+  showAllTo?: string;
 };
 
 /** До 4 карточек: сетка на desktop, нативный свайп + dots на phone. */
-export function FrequentPreview({ items, emptyLabel = 'Пока нет часто используемых' }: Props) {
+export function FrequentPreview({
+  items,
+  emptyLabel = 'Пока нет часто используемых',
+  showAllTo = '/popular',
+}: Props) {
   const visible = items.slice(0, 4);
   const previewQueue = useMemo(() => documentsFromMixed(visible), [visible]);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -61,7 +66,7 @@ export function FrequentPreview({ items, emptyLabel = 'Пока нет част�
               </div>
             ))}
           </div>
-          <div className="kb-frequent-preview__dots" role="tablist" aria-label="Слайды часто используемых">
+          <div className="kb-frequent-preview__dots" role="tablist" aria-label="Слайды">
             {visible.map((item, index) => (
               <button
                 key={item.kind === 'folder' ? `dot-f-${item.folder.id}` : `dot-d-${item.document.id}`}
@@ -76,7 +81,7 @@ export function FrequentPreview({ items, emptyLabel = 'Пока нет част�
           </div>
         </>
       )}
-      <ShowAllLink to="/popular" />
+      <ShowAllLink to={showAllTo} />
     </div>
   );
 }

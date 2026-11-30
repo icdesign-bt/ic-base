@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Button, EmptyState, Icon, IconButton, Text } from 'ic-kit';
 import { DocumentFileCard } from '@/components/docs/DocumentFileCard';
@@ -8,22 +8,28 @@ import { EditFolderModal } from '@/components/docs/EditFolderModal';
 import { FolderBreadcrumbs } from '@/components/docs/FolderBreadcrumbs';
 import { FolderCard } from '@/components/docs/FolderCard';
 import { FolderFilters, useFilteredDocs } from '@/components/docs/FolderFilters';
+import { ArchivePrepareDialog } from '@/components/docs/ArchivePrepareDialog';
 import { FolderSelectionBar } from '@/components/docs/FolderSelectionBar';
 import { FolderSortControl } from '@/components/docs/FolderSortControl';
 import { FolderToolbar } from '@/components/docs/FolderToolbar';
 import { FolderTreeNav } from '@/components/docs/FolderTreeNav';
 import { UploadWizard } from '@/components/docs/UploadWizard';
 import { ViewModeToggle, type ViewMode } from '@/components/docs/ViewModeToggle';
+import { useDocSelection } from '@/hooks/useDocSelection';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import {
+  canManageFolder,
   folderCreateActionLabel,
   folderStatsForRole,
   getDocument,
   getFolder,
+  hiddenInFolderCounts,
+  isOwnedFolder,
   listChildFoldersForRole,
   listDocumentsForRole,
 } from '@/lib/corpus';
 import { removeOverlayEntities } from '@/lib/corpusOverlay';
+import { countLabel } from '@/lib/format';
 import {
   DEFAULT_FOLDER_FILTERS,
   type FolderFilterState,
@@ -53,18 +59,20 @@ export function FolderPage({ uploadOpen = false }: Props) {
   const isNarrow = useMediaQuery('(max-width: 960px)');
   const [filesView, setFilesView] = useState<ViewMode>('grid');
   const [filters, setFilters] = useState<FolderFilterState>(DEFAULT_FOLDER_FILTERS);
-  const [selectedDocIds, setSelectedDocIds] = useState<string[]>([]);
+  const [archiveJob, setArchiveJob] = useState<{ fileName: string; count: number } | null>(
+    null,
+  );
   const [wizardOpen, setWizardOpen] = useState(uploadOpen);
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [treeOpen, setTreeOpen] = useState(false);
   const [showAllFolders, setShowAllFolders] = useState(false);
   const [folderCols, setFolderCols] = useState(4);
+  const pageRef = useRef<HTMLDivElement>(null);
   const folderGridRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setFilters(DEFAULT_FOLDER_FILTERS);
-    setSelectedDocIds([]);
     setTreeOpen(false);
     setShowAllFolders(false);
     setEditOpen(false);
@@ -73,14 +81,6 @@ export function FolderPage({ uploadOpen = false }: Props) {
   useEffect(() => {
     setWizardOpen(uploadOpen);
   }, [uploadOpen, folderId]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelectedDocIds([]);
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, []);
 
   const folder = getFolder(folderId);
   const childFolders = useMemo(
@@ -126,29 +126,26 @@ export function FolderPage({ uploadOpen = false }: Props) {
 
   const filteredDocs = useFilteredDocs(docs, filters);
   const empty = childFolders.length === 0 && docs.length === 0;
-  const selectionCount = selectedDocIds.length;
+  const visibleDocIds = useMemo(() => filteredDocs.map((d) => d.id), [filteredDocs]);
+
+  const {
+    selectedDocIds,
+    selectionCount,
+    marqueeRect,
+    isSelected,
+    allSelected: allFilteredSelected,
+    toggleDoc,
+    clearSelection,
+    toggleSelectAll,
+  } = useDocSelection({
+    visibleIds: visibleDocIds,
+    containerRef: pageRef,
+    enabled: filteredDocs.length > 0 && !archiveJob,
+  });
 
   const folderLimit = folderCols * 2;
   const visibleFolders = showAllFolders ? childFolders : childFolders.slice(0, folderLimit);
   const hasMoreFolders = childFolders.length > folderLimit;
-
-  const toggleDoc = useCallback((id: string) => {
-    setSelectedDocIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-  }, []);
-
-  const allFilteredSelected =
-    filteredDocs.length > 0 && filteredDocs.every((d) => selectedDocIds.includes(d.id));
-
-  const selectAllDocs = () => {
-    setSelectedDocIds(filteredDocs.map((d) => d.id));
-  };
-
-  const clearSelection = () => setSelectedDocIds([]);
-
-  const toggleSelectAllDocs = () => {
-    if (allFilteredSelected) clearSelection();
-    else selectAllDocs();
-  };
 
   const openUpload = () => {
     setWizardOpen(true);
@@ -174,9 +171,16 @@ export function FolderPage({ uploadOpen = false }: Props) {
   const favLabel = fav ? 'Убрать из избранного' : 'Добавить в избранное';
   const createMode: CreateFolderMode =
     folderCreateActionLabel(folder) === 'Создать раздел' ? 'section' : 'folder';
+  const canManage = canManageFolder(folder, role);
+  const privateFolder = isOwnedFolder(folder.id);
+  const hidden = hiddenInFolderCounts(folder.id, role);
+  const hiddenTotal = hidden.hiddenFiles + hidden.hiddenFolders;
 
   return (
-    <div className="kb-page kb-page--folder">
+    <div
+      ref={pageRef}
+      className={`kb-page kb-page--folder${marqueeRect ? ' is-marquee-selecting' : ''}`}
+    >
       <div className="kb-page__heading kb-page__heading--folder">
         <FolderBreadcrumbs folderId={folder.id} />
         <Text as="h1" variant="heading-h4" className="kb-page__title">
@@ -192,24 +196,51 @@ export function FolderPage({ uploadOpen = false }: Props) {
               icon={<Icon path="Communication/Star" size={18} weight={fav ? 'fill' : 'regular'} />}
               onClick={() => toggleFolderFavorite(folder.id)}
             />
-            <IconButton
-              className="kb-folder-toolbar__icon-btn kb-page__title-edit"
-              aria-label="Редактировать папку"
-              size="md"
-              color="neutral"
-              variant="text"
-              icon={<Icon path="Design/PencilSimple" size={18} weight="regular" />}
-              onClick={() => setEditOpen(true)}
-            />
+            {canManage ? (
+              <IconButton
+                className="kb-folder-toolbar__icon-btn kb-page__title-edit"
+                aria-label="Редактировать папку"
+                size="md"
+                color="neutral"
+                variant="text"
+                icon={<Icon path="Design/PencilSimple" size={18} weight="regular" />}
+                onClick={() => setEditOpen(true)}
+              />
+            ) : null}
           </span>
         </Text>
+        {privateFolder ? (
+          <div className="kb-acl-banner kb-acl-banner--private" role="status">
+            <Text as="p" variant="body-sm">
+              Все файлы внутри этой папки доступны только вам.
+            </Text>
+          </div>
+        ) : null}
+        {hiddenTotal > 0 ? (
+          <div className="kb-acl-banner" role="status">
+            <Text as="p" variant="body-sm">
+              Вам доступно содержимое частично: скрыто{' '}
+              {[
+                hidden.hiddenFiles > 0
+                  ? countLabel(hidden.hiddenFiles, 'файл', 'файла', 'файлов')
+                  : null,
+                hidden.hiddenFolders > 0
+                  ? countLabel(hidden.hiddenFolders, 'папка', 'папки', 'папок')
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(' и ')}
+              .
+            </Text>
+          </div>
+        ) : null}
         <FolderToolbar
           folder={folder}
           onUpload={openUpload}
           onCreate={() => setCreateOpen(true)}
           onDownloadFolderArchive={() => {
-            const n = docs.length + childFolders.length;
-            showToast(`Архив «${folder.name}.zip» · ${n} объект(ов) в папке`);
+            const n = Math.max(1, docs.length + childFolders.length);
+            setArchiveJob({ fileName: `${folder.name}.zip`, count: n });
           }}
           filtersSlot={
             <FolderFilters docs={docs} value={filters} onChange={setFilters} variant="button" />
@@ -300,7 +331,7 @@ export function FolderPage({ uploadOpen = false }: Props) {
                       <button
                         type="button"
                         className="kb-linkish"
-                        onClick={toggleSelectAllDocs}
+                        onClick={toggleSelectAll}
                         disabled={filteredDocs.length === 0}
                       >
                         {allFilteredSelected ? 'Снять все' : 'Выбрать все'}
@@ -321,7 +352,7 @@ export function FolderPage({ uploadOpen = false }: Props) {
                           doc={doc}
                           previewQueue={filteredDocs}
                           selectable
-                          selected={selectedDocIds.includes(doc.id)}
+                          selected={isSelected(doc.id)}
                           onToggleSelect={toggleDoc}
                         />
                       ))}
@@ -334,7 +365,7 @@ export function FolderPage({ uploadOpen = false }: Props) {
                           doc={doc}
                           previewQueue={filteredDocs}
                           selectable
-                          selected={selectedDocIds.includes(doc.id)}
+                          selected={isSelected(doc.id)}
                           onToggleSelect={toggleDoc}
                         />
                       ))}
@@ -347,21 +378,53 @@ export function FolderPage({ uploadOpen = false }: Props) {
         </div>
       </div>
 
-      {selectionCount > 0 ? (
+      {selectionCount > 0 && !archiveJob ? (
         <FolderSelectionBar
           count={selectionCount}
           onDownloadArchive={() => {
-            showToast(`Архив «${folder.name}-${selectionCount}.zip» · ${selectionCount} файл(ов)`);
-            clearSelection();
+            setArchiveJob({
+              fileName: `${folder.name}-${selectionCount}.zip`,
+              count: selectionCount,
+            });
           }}
-          onDelete={() => {
-            if (!window.confirm(`Удалить выбранные файлы (${selectionCount})?`)) return;
-            removeOverlayEntities(selectedDocIds, []);
-            bumpCorpus();
-            showToast(`Удалено: ${selectionCount}`);
-            clearSelection();
-          }}
+          onDelete={
+            canManage
+              ? () => {
+                  if (!window.confirm(`Удалить выбранные файлы (${selectionCount})?`)) return;
+                  removeOverlayEntities(selectedDocIds, []);
+                  bumpCorpus();
+                  showToast(`Удалено: ${selectionCount}`);
+                  clearSelection();
+                }
+              : undefined
+          }
           onClear={clearSelection}
+        />
+      ) : null}
+
+      <ArchivePrepareDialog
+        open={Boolean(archiveJob)}
+        fileName={archiveJob?.fileName ?? `${folder.name}.zip`}
+        fileCount={archiveJob?.count ?? 0}
+        onDone={() => {
+          const name = archiveJob?.fileName ?? `${folder.name}.zip`;
+          const count = archiveJob?.count ?? 0;
+          setArchiveJob(null);
+          clearSelection();
+          showToast(`Скачан «${name}» · ${count} файл(ов)`);
+        }}
+      />
+
+      {marqueeRect ? (
+        <div
+          className="kb-marquee-rect"
+          style={{
+            left: marqueeRect.left,
+            top: marqueeRect.top,
+            width: marqueeRect.width,
+            height: marqueeRect.height,
+          }}
+          aria-hidden
         />
       ) : null}
 

@@ -7,12 +7,38 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useSpeechToText } from '@/hooks/useSpeechToText';
 import { useApp } from '@/state/AppContext';
 
-const POPULAR = [
-  'Покажи файлы инновационной столицы',
-  'Как завести инициативу',
-  'Итоги последнего стендапа',
-  'Актуальная документация по Инновационной столице',
+/** Названия файлов из моков — keyword-поиск по ним находит документ. */
+const PLACEHOLDER_FILE_TITLES = [
+  'Бриф мероприятия «Инновационная столица»',
+  'Программа дня · Инновационная столица · февраль 2027',
+  'Список стендов и ответственных.xlsx',
+  'Презентация для гостей · Инновационная столица.pptx',
+  'Схема площадки (черновик).png',
+  'Идеи и предложения по Инновационной столице 2027.xlsx',
+  'Дорожная карта продуктов ИЦ Q4–Q1.xlsx',
+  'Инструкция по процессу R&D · от идеи до отчёта',
+  'ЕДИ — Единый документ идеи (шаблон)',
+  'Итоги стендапа дизайна · 04.11.2026',
+  'Материалы СРЕДЫ',
+  'Гайд: как проводить исследовать',
+  'Бэклог инициатив RnD.xlsx',
+  'Продуктовая карточка — База знаний',
+  'Черновик питча База знаний 2.0.pptx',
+  'Индекс портфеля систем ИЦ',
+  'Регламент онбординга сотрудников ИЦ',
+  'Пакет_оргкомитет_ИС_2027.zip',
+  'Как сохранять знания из встреч',
+  'Хэндбук разработки.md',
 ];
+
+/** Для плейсхолдера: без расширений и без текста в скобках. */
+function placeholderLabel(title: string): string {
+  return title
+    .replace(/\.[a-zA-Z0-9]{1,5}$/u, '')
+    .replace(/\s*\([^)]*\)/gu, '')
+    .replace(/\s{2,}/gu, ' ')
+    .trim();
+}
 
 type Props = {
   className?: string;
@@ -21,7 +47,8 @@ type Props = {
 /** Поиск + «Загрузить файл» / «Создать раздел» (только лендинг). */
 export function KbSearchBar({ className }: Props) {
   const navigate = useNavigate();
-  const { setSearchQuery, pushSearchHistory, bumpCorpus } = useApp();
+  const { setSearchQuery, pushSearchHistory, bumpCorpus, role } = useApp();
+  const canMutateRoot = role === 'admin';
   const [query, setQuery] = useState('');
   const [wizardOpen, setWizardOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
@@ -32,8 +59,11 @@ export function KbSearchBar({ className }: Props) {
   const uploadFolderId = 'fld-root';
 
   const placeholder = useMemo(() => {
-    const sample = POPULAR[Math.floor(Math.random() * POPULAR.length)] ?? POPULAR[0];
-    return `Например: ${sample}`;
+    const sample =
+      PLACEHOLDER_FILE_TITLES[
+        Math.floor(Math.random() * PLACEHOLDER_FILE_TITLES.length)
+      ] ?? PLACEHOLDER_FILE_TITLES[0];
+    return `Например: ${placeholderLabel(sample)}`;
   }, []);
 
   useLayoutEffect(() => {
@@ -147,26 +177,28 @@ export function KbSearchBar({ className }: Props) {
         )}
       </div>
 
-      <div className="kb-landing-search__actions">
-        <Button
-          size="md"
-          color="neutral"
-          variant="text"
-          startIcon={<Icon path="System Devices/UploadSimple" size={18} weight="regular" />}
-          onClick={() => setWizardOpen(true)}
-        >
-          Загрузить файл
-        </Button>
-        <Button
-          size="md"
-          color="neutral"
-          variant="text"
-          startIcon={<Icon path="Office & Editing/FolderSimple" size={18} weight="regular" />}
-          onClick={() => setCreateOpen(true)}
-        >
-          Создать раздел
-        </Button>
-      </div>
+      {canMutateRoot ? (
+        <div className="kb-landing-search__actions">
+          <Button
+            size="md"
+            color="neutral"
+            variant="text"
+            startIcon={<Icon path="System Devices/UploadSimple" size={18} weight="regular" />}
+            onClick={() => setWizardOpen(true)}
+          >
+            Загрузить файл
+          </Button>
+          <Button
+            size="md"
+            color="neutral"
+            variant="text"
+            startIcon={<Icon path="Office & Editing/FolderSimple" size={18} weight="regular" />}
+            onClick={() => setCreateOpen(true)}
+          >
+            Создать раздел
+          </Button>
+        </div>
+      ) : null}
 
       <UploadWizard
         folderId={uploadFolderId}

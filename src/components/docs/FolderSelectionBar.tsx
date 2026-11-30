@@ -3,7 +3,7 @@ import { Button, Icon, Text } from 'ic-kit';
 type Props = {
   count: number;
   onDownloadArchive: () => void;
-  onDelete: () => void;
+  onDelete?: () => void;
   onClear: () => void;
 };
 
@@ -28,15 +28,17 @@ export function FolderSelectionBar({
         >
           Скачать архивом
         </Button>
-        <Button
-          size="md"
-          color="error"
-          variant="tonal"
-          startIcon={<Icon path="Office & Editing/TrashSimple" size={18} weight="regular" />}
-          onClick={onDelete}
-        >
-          Удалить
-        </Button>
+        {onDelete ? (
+          <Button
+            size="md"
+            color="error"
+            variant="tonal"
+            startIcon={<Icon path="Office & Editing/TrashSimple" size={18} weight="regular" />}
+            onClick={onDelete}
+          >
+            Удалить
+          </Button>
+        ) : null}
         <Button
           size="md"
           color="neutral"

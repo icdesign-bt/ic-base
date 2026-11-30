@@ -38,6 +38,7 @@ export function DocumentFileCard({
   return (
     <div
       className={`kb-file-card-wrap kb-file-card-wrap--list${selected ? ' is-selected' : ''}`}
+      data-doc-id={selectable ? doc.id : undefined}
     >
       {selectable ? (
         <span

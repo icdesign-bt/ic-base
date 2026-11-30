@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { Icon } from 'ic-kit';
 import { HeaderSettings } from '@/components/layout/HeaderSettings';
-import { NAV_ITEMS } from '@/components/layout/navItems';
+import { navItemsForRole } from '@/components/layout/navItems';
 import { NotificationsBell } from '@/components/layout/NotificationsBell';
 import {
   countUnreadNotifications,
   NOTIFICATIONS_CHANGED_EVENT,
 } from '@/utils/notificationsStorage';
+import { useApp } from '@/state/AppContext';
 
 type Props = {
   /** В минимальном режиме пункты основного меню тоже внутри бургера. */
@@ -16,6 +17,8 @@ type Props = {
 
 export function HeaderOverflow({ includeNav = false }: Props) {
   const { pathname } = useLocation();
+  const { role } = useApp();
+  const navItems = useMemo(() => navItemsForRole(role), [role]);
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(countUnreadNotifications);
   const panelId = useId();
@@ -97,7 +100,7 @@ export function HeaderOverflow({ includeNav = false }: Props) {
         >
           {includeNav ? (
             <nav className="kb-header-menu__nav" aria-label="Основные разделы">
-              {NAV_ITEMS.map((item) => (
+              {navItems.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}

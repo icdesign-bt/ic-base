@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, IconButton, Text } from 'ic-kit';
 import { FileTypeGlyph } from '@/components/docs/FileTypeGlyph';
-import { filePreviewSrc, pptxSlidePreviewSrc } from '@/lib/filePreview';
+import { buildDocumentPages } from '@/lib/documentPages';
+import { pptxSlidePreviewSrc } from '@/lib/filePreview';
 import {
   countArchiveFolders,
   flattenArchiveFiles,
@@ -10,7 +11,11 @@ import {
 } from '@/mocks/archiveImport';
 import type { Document } from '@/types/knowledge';
 
-type Props = { doc: Document };
+type Props = {
+  doc: Document;
+  /** stack — все слайды сверху вниз (страница файла); carousel — листалка (модалка). */
+  layout?: 'carousel' | 'stack';
+};
 
 const SWIPE_MIN_PX = 56;
 
@@ -120,20 +125,28 @@ function mockSheets(doc: Document): MockSheet[] {
     ];
   }
 
-  const columns = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
-  const hints = doc.preview.pages.length > 0 ? doc.preview.pages : ['Значение'];
-  const rows = Array.from({ length: 12 }, (_, r) =>
-    columns.map((col, c) => {
-      if (c === 0) return String(r + 1);
-      if (c === 1) return hints[r % hints.length] ?? `${col}${r + 1}`;
-      const variants = ['В работе', 'Готово', 'Пилот', 'Концепт', '—', 'Высокий', 'Средний'];
-      return variants[(seed + r * 3 + c) % variants.length]!;
-    }),
-  );
+  const shortTitle = doc.title.replace(/\.(xlsx|xls)$/i, '').slice(0, 42);
+  const hints =
+    doc.preview.pages.length > 0
+      ? doc.preview.pages
+      : [`${shortTitle} · строка`, 'Черновик', 'На проверке'];
+  const owners = ['Курылев', 'Егорова', 'Фатеева', 'Пенский', 'Аналитика', 'Дизайн'];
+  const rows = Array.from({ length: 12 }, (_, r) => {
+    const hint = hints[r % hints.length] ?? `${shortTitle} ${r + 1}`;
+    return [
+      String(r + 1),
+      `${hint}`.slice(0, 64),
+      owners[(seed + r) % owners.length]!,
+      ['В работе', 'Готово', 'Пилот', 'Концепт', 'На паузе'][(seed + r * 3) % 5]!,
+      ['Высокий', 'Средний', 'Низкий'][(seed + r) % 3]!,
+      doc.updatedAt,
+      `Комментарий к «${shortTitle}» #${r + 1}`,
+    ];
+  });
 
   return [
     {
-      name: 'Лист 1',
+      name: shortTitle.slice(0, 18) || 'Лист 1',
       columns: ['#', 'Название', 'Овнер', 'Статус', 'Приоритет', 'Срок', 'Комментарий'],
       rows,
     },
@@ -141,21 +154,30 @@ function mockSheets(doc: Document): MockSheet[] {
       name: 'Сводка',
       columns: ['Метрика', 'Значение', 'Дата'],
       rows: [
+        ['Документ', shortTitle, doc.updatedAt],
         ['Строк на листе', String(rows.length), doc.updatedAt],
-        ['Колонок', '7', doc.updatedAt],
-        ['Обновлено', doc.updatedAt, '—'],
+        ['Теги', doc.tags.join(', ') || '—', doc.updatedAt],
+        ['Размер', doc.sizeLabel, '—'],
       ],
     },
   ];
 }
 
-/** PPTX: листалка слайдов. */
-export function PptxViewer({ doc }: Props) {
-  const slides = doc.preview.pages;
+/** PPTX: слайд-превью 16:9 — carousel в модалке, stack на странице файла. */
+export function PptxViewer({ doc, layout = 'carousel' }: Props) {
+  const slideLabels = useMemo(() => {
+    const fromPreview = doc.preview.pages.filter(Boolean);
+    if (fromPreview.length > 0) return fromPreview;
+    return buildDocumentPages(doc).map((p) => p.heading);
+  }, [doc]);
   const [index, setIndex] = useState(0);
-  const total = Math.max(slides.length, 1);
-  const current = slides[index] ?? 'Слайд';
+  const total = Math.max(slideLabels.length, 1);
+  const currentLabel = slideLabels[index] ?? slideLabels[0] ?? doc.title;
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    setIndex(0);
+  }, [doc.id]);
 
   const onTouchStart = useCallback((e: React.TouchEvent<HTMLDivElement>) => {
     const t = e.changedTouches[0];
@@ -181,68 +203,100 @@ export function PptxViewer({ doc }: Props) {
     [total],
   );
 
+  if (layout === 'stack') {
+    return (
+      <div className="kb-preview-viewer kb-preview-viewer--pptx kb-preview-viewer--pptx-stack">
+        {slideLabels.map((label, i) => {
+          const caption = label.replace(/^Слайд\s+\d+\s*[—–-]\s*/i, '');
+          return (
+            <article key={`${label}-${i}`} className="kb-preview-viewer__pptx-sheet">
+              <header className="kb-preview-viewer__pptx-sheet-head">
+                <Text as="span" variant="label-sm-bold" color="secondary">
+                  Слайд {i + 1} из {total}
+                </Text>
+                {caption ? (
+                  <Text as="span" variant="label-sm" color="secondary">
+                    {caption}
+                  </Text>
+                ) : null}
+              </header>
+              <div className="kb-preview-viewer__canvas kb-preview-viewer__canvas--slide kb-preview-viewer__canvas--stack">
+                <img
+                  className="kb-preview-viewer__slide-img"
+                  src={pptxSlidePreviewSrc(i)}
+                  alt={`${doc.title} — слайд ${i + 1}`}
+                  draggable={false}
+                />
+              </div>
+            </article>
+          );
+        })}
+        <Text as="p" variant="body-sm" color="secondary" className="kb-preview-viewer__readonly">
+          Только просмотр · редактирование недоступно
+        </Text>
+      </div>
+    );
+  }
+
   return (
     <div className="kb-preview-viewer kb-preview-viewer--pptx" data-preview-swipe-self>
-      <div
-        className="kb-preview-viewer__canvas"
-        aria-live="polite"
-        onTouchStart={onTouchStart}
-        onTouchEnd={onTouchEnd}
-      >
-        <img
-          className="kb-preview-viewer__thumb"
-          src={pptxSlidePreviewSrc(index)}
-          alt=""
-          draggable={false}
-        />
-        <div className="kb-preview-viewer__slide-copy">
-          <Text as="p" variant="label-sm-bold" color="secondary" className="kb-preview-viewer__kicker">
-            Слайд {index + 1} из {total}
-          </Text>
-          <Text as="h3" variant="subtitle-md-bold" className="kb-preview-viewer__slide-title">
-            {current}
-          </Text>
-          <Text as="p" variant="body-sm" color="secondary">
-            Только просмотр · редактирование недоступно
-          </Text>
+      <div className="kb-preview-viewer__slide-area">
+        <div
+          className="kb-preview-viewer__canvas kb-preview-viewer__canvas--slide"
+          aria-live="polite"
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+        >
+          <img
+            className="kb-preview-viewer__slide-img"
+            src={pptxSlidePreviewSrc(index)}
+            alt={`${doc.title} — слайд ${index + 1}`}
+            draggable={false}
+          />
         </div>
       </div>
-      <div className="kb-preview-viewer__nav">
-        <IconButton
-          className="kb-preview-viewer__nav-arrow"
-          aria-label="Предыдущий слайд"
-          size="sm"
-          variant="tonal"
-          color="neutral"
-          disabled={index === 0}
-          type="button"
-          icon={<Icon path="Arrows & Directions/CaretLeft" size={18} weight="bold" />}
-          onClick={() => setIndex((i) => Math.max(0, i - 1))}
-        />
-        <div className="kb-preview-viewer__dots" role="tablist" aria-label="Слайды">
-          {slides.map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              role="tab"
-              aria-selected={i === index}
-              aria-label={`Слайд ${i + 1}`}
-              className={`kb-preview-viewer__dot${i === index ? ' is-active' : ''}`}
-              onClick={() => setIndex(i)}
-            />
-          ))}
+      <div className="kb-preview-viewer__pptx-chrome">
+        <Text as="p" variant="body-sm" color="secondary" className="kb-preview-viewer__slide-caption">
+          Слайд {index + 1} из {total}
+          {currentLabel ? ` · ${currentLabel.replace(/^Слайд\s+\d+\s*[—–-]\s*/i, '')}` : ''}
+        </Text>
+        <div className="kb-preview-viewer__nav">
+          <IconButton
+            className="kb-preview-viewer__nav-arrow"
+            aria-label="Предыдущий слайд"
+            size="sm"
+            variant="tonal"
+            color="neutral"
+            disabled={index === 0}
+            type="button"
+            icon={<Icon path="Arrows & Directions/CaretLeft" size={18} weight="bold" />}
+            onClick={() => setIndex((i) => Math.max(0, i - 1))}
+          />
+          <div className="kb-preview-viewer__dots" role="tablist" aria-label="Слайды">
+            {slideLabels.map((label, i) => (
+              <button
+                key={`${label}-${i}`}
+                type="button"
+                role="tab"
+                aria-selected={i === index}
+                aria-label={`Слайд ${i + 1}`}
+                className={`kb-preview-viewer__dot${i === index ? ' is-active' : ''}`}
+                onClick={() => setIndex(i)}
+              />
+            ))}
+          </div>
+          <IconButton
+            className="kb-preview-viewer__nav-arrow"
+            aria-label="Следующий слайд"
+            size="sm"
+            variant="tonal"
+            color="neutral"
+            disabled={index >= total - 1}
+            type="button"
+            icon={<Icon path="Arrows & Directions/CaretRight" size={18} weight="bold" />}
+            onClick={() => setIndex((i) => Math.min(total - 1, i + 1))}
+          />
         </div>
-        <IconButton
-          className="kb-preview-viewer__nav-arrow"
-          aria-label="Следующий слайд"
-          size="sm"
-          variant="tonal"
-          color="neutral"
-          disabled={index >= total - 1}
-          type="button"
-          icon={<Icon path="Arrows & Directions/CaretRight" size={18} weight="bold" />}
-          onClick={() => setIndex((i) => Math.min(total - 1, i + 1))}
-        />
       </div>
     </div>
   );
@@ -301,31 +355,66 @@ export function XlsxViewer({ doc }: Props) {
   );
 }
 
-/** DOCX / PDF / MD / TXT: страницы со скроллом вниз. */
+/** DOCX / PDF / MD: целые страницы (форм-фактор листа) со скроллом. */
 export function PagesViewer({ doc }: Props) {
   const kind = doc.preview.kind;
-  const label = kind === 'pdf' ? 'Стр.' : 'Стр.';
+  const pages = useMemo(() => buildDocumentPages(doc), [doc]);
 
   return (
     <div className="kb-preview-viewer kb-preview-viewer--pages">
-      {doc.preview.pages.map((page, i) => (
-        <article key={i} className={`kb-preview-viewer__page kb-preview-viewer__page--${kind}`}>
-          <header className="kb-preview-viewer__page-head">
-            <Text as="span" variant="label-sm-bold" color="secondary">
-              {label} {i + 1}
-            </Text>
-          </header>
-          {i === 0 ? (
-            <img
-              className="kb-preview-viewer__page-thumb"
-              src={filePreviewSrc(kind === 'md' || kind === 'txt' ? 'md' : kind === 'pdf' ? 'pdf' : 'docx')}
-              alt=""
-              draggable={false}
+      {pages.map((page) => (
+        <article
+          key={page.index}
+          className={`kb-preview-viewer__page kb-preview-viewer__page--sheet kb-preview-viewer__page--${kind}`}
+          style={{ ['--kb-page-hue' as string]: String(page.hue) }}
+        >
+          <div className="kb-preview-viewer__page-inner">
+            <header className="kb-preview-viewer__page-head">
+              <Text as="span" variant="label-sm-bold" color="secondary">
+                Стр. {page.index} из {pages.length}
+              </Text>
+              {page.kicker ? (
+                <Text
+                  as="span"
+                  variant="label-sm"
+                  color="secondary"
+                  className="kb-preview-viewer__page-kicker"
+                >
+                  {page.kicker}
+                </Text>
+              ) : null}
+            </header>
+            <div
+              className="kb-preview-viewer__page-banner"
+              style={{
+                background: `linear-gradient(120deg, hsl(${page.hue} 55% 92%), hsl(${(page.hue + 28) % 360} 40% 97%))`,
+              }}
+              aria-hidden
             />
-          ) : null}
-          <Text as="p" variant="body-md" className="kb-preview-viewer__page-text">
-            {page}
-          </Text>
+            <Text as="h3" variant="subtitle-md-bold" className="kb-preview-viewer__page-heading">
+              {page.heading}
+            </Text>
+            {page.paragraphs.map((para) => (
+              <Text
+                as="p"
+                key={para.slice(0, 48)}
+                variant="body-md"
+                className="kb-preview-viewer__page-text"
+              >
+                {para}
+              </Text>
+            ))}
+            {page.bullets.length > 0 ? (
+              <ul className="kb-preview-viewer__page-bullets">
+                {page.bullets.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            ) : null}
+            <Text as="p" variant="label-sm" color="secondary" className="kb-preview-viewer__page-footer">
+              {page.footer}
+            </Text>
+          </div>
         </article>
       ))}
       <Text as="p" variant="body-sm" color="secondary" className="kb-preview-viewer__readonly">
@@ -335,21 +424,91 @@ export function PagesViewer({ doc }: Props) {
   );
 }
 
-/** Изображение. */
+/** TXT: сплошной поток текста с серой каймой, без разбиения на страницы. */
+export function TxtViewer({ doc }: Props) {
+  const pages = useMemo(() => buildDocumentPages(doc), [doc]);
+  const hue = pages[0]?.hue ?? 220;
+
+  return (
+    <div className="kb-preview-viewer kb-preview-viewer--txt">
+      <article className="kb-preview-viewer__txt-sheet">
+        <header className="kb-preview-viewer__txt-head">
+          <Text as="h3" variant="subtitle-md-bold" className="kb-preview-viewer__page-heading">
+            {doc.title}
+          </Text>
+          <Text as="p" variant="label-sm" color="secondary">
+            TXT · {doc.sizeLabel} · обновлено {doc.updatedAt}
+          </Text>
+        </header>
+        <div
+          className="kb-preview-viewer__page-banner"
+          style={{
+            background: `linear-gradient(120deg, hsl(${hue} 20% 88%), hsl(${(hue + 20) % 360} 12% 94%))`,
+          }}
+          aria-hidden
+        />
+        <div className="kb-preview-viewer__txt-body">
+          {pages.map((page) => (
+            <section key={page.index} className="kb-preview-viewer__txt-section">
+              {page.index > 1 ? (
+                <Text as="h4" variant="label-md-bold" className="kb-preview-viewer__txt-section-title">
+                  {page.heading}
+                </Text>
+              ) : null}
+              {page.paragraphs.map((para) => (
+                <Text
+                  as="p"
+                  key={`${page.index}-${para.slice(0, 40)}`}
+                  variant="body-md"
+                  className="kb-preview-viewer__page-text"
+                >
+                  {para}
+                </Text>
+              ))}
+              {page.bullets.length > 0 ? (
+                <ul className="kb-preview-viewer__page-bullets">
+                  {page.bullets.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </section>
+          ))}
+        </div>
+      </article>
+      <Text as="p" variant="body-sm" color="secondary" className="kb-preview-viewer__readonly">
+        Только просмотр · редактирование недоступно
+      </Text>
+    </div>
+  );
+}
+
+/** Изображение: уникальная заглушка по документу (без общего JPG). */
 export function ImageViewer({ doc }: Props) {
+  const page = useMemo(() => buildDocumentPages(doc)[0]!, [doc]);
+  const label = doc.preview.imageLabel ?? doc.title;
+
   return (
     <div className="kb-preview-viewer kb-preview-viewer--image">
-      <img
-        className="kb-preview-viewer__image"
-        src={filePreviewSrc('image')}
-        alt={doc.preview.imageLabel ?? doc.title}
-        draggable={false}
-      />
-      {doc.preview.imageLabel ? (
-        <Text as="p" variant="body-sm" color="secondary">
-          {doc.preview.imageLabel}
+      <div
+        className="kb-preview-viewer__image-mock"
+        style={{
+          background: `linear-gradient(160deg, hsl(${page.hue} 52% 46%), hsl(${(page.hue + 50) % 360} 40% 24%))`,
+        }}
+        role="img"
+        aria-label={label}
+      >
+        <FileTypeGlyph fileType="image" className="kb-preview-viewer__image-glyph" />
+        <Text as="p" variant="subtitle-md-bold" className="kb-preview-viewer__image-title">
+          {label}
         </Text>
-      ) : null}
+        <Text as="p" variant="body-sm" className="kb-preview-viewer__image-meta">
+          {doc.sizeLabel} · обновлено {doc.updatedAt}
+        </Text>
+      </div>
+      <Text as="p" variant="body-sm" color="secondary">
+        {page.paragraphs[0]}
+      </Text>
     </div>
   );
 }
@@ -476,16 +635,18 @@ export function ZipExplorerViewer({ doc }: Props) {
   );
 }
 
-export function DocumentViewer({ doc }: Props) {
+export function DocumentViewer({ doc, layout }: Props) {
   switch (doc.fileType) {
     case 'pptx':
-      return <PptxViewer doc={doc} />;
+      return <PptxViewer doc={doc} layout={layout} />;
     case 'xlsx':
       return <XlsxViewer doc={doc} />;
     case 'image':
       return <ImageViewer doc={doc} />;
     case 'zip':
       return <ZipExplorerViewer doc={doc} />;
+    case 'txt':
+      return <TxtViewer doc={doc} />;
     default:
       return <PagesViewer doc={doc} />;
   }

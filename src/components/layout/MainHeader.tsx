@@ -66,7 +66,9 @@ export function MainHeader() {
       const nav = navRef.current;
       const word = wordRef.current;
       const burger = burgerRef.current;
-      const mark = brand?.querySelector<HTMLElement>('.kb-logo__mark');
+      const mark =
+        brand?.querySelector<HTMLElement>('.kb-logo__mark-img') ??
+        brand?.querySelector<HTMLElement>('.kb-logo__mark');
       const logo = brand?.querySelector<HTMLElement>('.kb-logo');
       if (!brand || !nav || !word || !burger || !mark || !logo) return;
       if (nav.scrollWidth === 0 || word.offsetWidth === 0) return;

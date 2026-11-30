@@ -185,7 +185,7 @@ const SPECS: EnrichSpec[] = [
   {
     parentId: 'fld-hr-policies',
     scope: 'management',
-    acl: ['hr', 'apparatus'],
+    acl: ['admin', 'dept_head'],
     childNames: ['Трудовой распорядок', 'Отпуска', 'Охрана труда'],
     rootFiles: 11,
     childFiles: 10,
@@ -195,17 +195,17 @@ const SPECS: EnrichSpec[] = [
   {
     parentId: 'fld-hr',
     scope: 'management',
-    acl: ['hr', 'apparatus'],
+    acl: ['admin', 'dept_head'],
     childNames: ['Вакансии', 'Опросы пульса', 'Коммуникации'],
     rootFiles: 10,
     childFiles: 10,
-    tag: 'hr',
+    tag: 'dept_head',
     titleStem: 'HR',
   },
   {
     parentId: 'fld-apparatus-protocols',
     scope: 'management',
-    acl: ['apparatus'],
+    acl: ['admin', 'dept_head'],
     childNames: ['2025', '2026', 'Черновики'],
     rootFiles: 11,
     childFiles: 10,
@@ -215,11 +215,11 @@ const SPECS: EnrichSpec[] = [
   {
     parentId: 'fld-apparatus',
     scope: 'management',
-    acl: ['apparatus'],
+    acl: ['admin', 'dept_head'],
     childNames: ['Поручения', 'Контроль исполнения'],
     rootFiles: 10,
     childFiles: 10,
-    tag: 'apparatus',
+    tag: 'admin',
     titleStem: 'Аппарат',
   },
   {
@@ -311,9 +311,10 @@ function makeDoc(opts: {
   const baseName = `${opts.titleStem} · материал ${opts.index}`;
   const title = extTitle(fileType, baseName);
   const pages = [
-    `${opts.titleStem} — страница 1`,
-    `Раздел ${opts.index}: краткое содержание для демо-превью.`,
-    `Тег: ${opts.tag}. Обновлено ${updatedAt}.`,
+    `${opts.titleStem} · материал ${opts.index} — обложка`,
+    `Раздел ${opts.index}: ${opts.titleStem}. Рабочие договорённости и ссылки для демо-превью.`,
+    `Содержание: тег «${opts.tag}», папка ${opts.folderId}, обновлено ${updatedAt}.`,
+    `Приложение: чек-лист готовности материала ${opts.index} и связанные шаблоны.`,
   ];
 
   return {

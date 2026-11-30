@@ -166,7 +166,7 @@ export const MEETINGS: Meeting[] = [
       '[12:00] Костя: Регламент остаётся в закрытой папке HR.',
       '[22:00] HR: Проверим ACL на этой неделе.',
     ].join('\n'),
-    acl: ['hr', 'apparatus'],
+    acl: ['admin', 'dept_head'],
     mentions: [],
     attachmentIds: ['doc-hr-onboarding'],
     comments: [],

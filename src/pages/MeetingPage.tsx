@@ -81,7 +81,7 @@ export function MeetingPage() {
   const meeting = listMeetingsForRole(role).find((m) => m.id === meetingId);
 
   const [tab, setTab] = useState<TabId>('summary');
-  const [filesView, setFilesView] = useState<ViewMode>('list');
+  const [filesView, setFilesView] = useState<ViewMode>('grid');
   const [comments, setComments] = useState<MeetingComment[]>([]);
   const [commentDraft, setCommentDraft] = useState('');
   const [shareHint, setShareHint] = useState(false);

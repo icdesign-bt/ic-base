@@ -116,7 +116,7 @@ export function MeetingDetailModal({ meeting, allMeetings, onClose }: Props) {
   const messagesRef = useRef<HTMLUListElement>(null);
   const latestReplyRef = useRef<HTMLLIElement>(null);
   const [draft, setDraft] = useState('');
-  const [filesView, setFilesView] = useState<ViewMode>('list');
+  const [filesView, setFilesView] = useState<ViewMode>('grid');
   const [composerMinRows, setComposerMinRows] = useState(1);
   const [messages, setMessages] = useState<ChatMsg[]>([
     {

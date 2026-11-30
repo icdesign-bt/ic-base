@@ -1,5 +1,5 @@
-/** Роли демо-ACL (переключатель в шапке с фазы 2). */
-export type RoleId = 'apparatus' | 'hr' | 'employee';
+/** Роли демо-ACL (переключатель в настройках). */
+export type RoleId = 'admin' | 'dept_head' | 'user';
 
 export type FileType =
   | 'pdf'
@@ -11,8 +11,15 @@ export type FileType =
   | 'md'
   | 'zip';
 
-/** Кто может видеть сущность. Пустой массив = все роли. */
+/** Кто может видеть сущность. Пустой массив = все роли (включая пользователя). */
 export type Acl = RoleId[];
+
+/** Мок выдачи доступа из «Настройки доступа». */
+export type AccessGrant = {
+  mode: 'everyone' | 'group' | 'user';
+  groupId?: string;
+  email?: string;
+};
 
 export type Person = {
   id: string;

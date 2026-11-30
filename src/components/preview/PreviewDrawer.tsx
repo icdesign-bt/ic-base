@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button, Icon, IconButton, Text } from 'ic-kit';
+import { AccessSettingsModal } from '@/components/docs/AccessSettingsModal';
 import { FavoriteStar } from '@/components/docs/FavoriteStar';
 import { FileTypeGlyph } from '@/components/docs/FileTypeGlyph';
+import { ShareDocumentModal } from '@/components/docs/ShareDocumentModal';
 import { PersonAvatar } from '@/components/people/PersonAvatar';
 import { DocumentViewer } from '@/components/preview/PreviewViewers';
+import { canEditAccess } from '@/lib/acl';
 import { getDocumentAttribution, getDocumentPreviewFacts } from '@/lib/documentMeta';
 import { formatDocDate } from '@/lib/format';
-import { ROLES } from '@/mocks/roles';
 import { useApp } from '@/state/AppContext';
-import type { RoleId } from '@/types/knowledge';
 
 const CLOSE_MS = 500;
 const STEP_MS = 160;
@@ -23,6 +25,7 @@ type SlidePhase =
   | 'settle';
 
 export function PreviewDrawer() {
+  const navigate = useNavigate();
   const {
     previewDoc,
     previewQueue,
@@ -31,14 +34,13 @@ export function PreviewDrawer() {
     closePreview,
     isDocFavorite,
     toggleDocFavorite,
-    showToast,
     role,
-    favoriteCollections,
-    addDocToFavoriteCollection,
   } = useApp();
   const [open, setOpen] = useState(false);
   const [slide, setSlide] = useState<SlidePhase>('idle');
-  const [accessOpen, setAccessOpen] = useState(false);
+  const [accessModalOpen, setAccessModalOpen] = useState(false);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const canAccessSettings = canEditAccess(role);
   const titleId = useId();
   const closeTimer = useRef<number | null>(null);
   const stepTimer = useRef<number | null>(null);
@@ -49,7 +51,7 @@ export function PreviewDrawer() {
   const requestClose = useCallback(() => {
     if (stepping.current) return;
     setOpen(false);
-    setAccessOpen(false);
+    setAccessModalOpen(false);
     setSlide('idle');
     hasOpened.current = false;
     if (closeTimer.current) window.clearTimeout(closeTimer.current);
@@ -62,7 +64,7 @@ export function PreviewDrawer() {
   useEffect(() => {
     if (!previewDoc) {
       setOpen(false);
-      setAccessOpen(false);
+      setAccessModalOpen(false);
       setSlide('idle');
       hasOpened.current = false;
       stepping.current = false;
@@ -283,31 +285,23 @@ export function PreviewDrawer() {
                 startIcon={
                   <Icon path="Communication/ShareNetwork" size={18} weight="regular" />
                 }
-                onClick={async () => {
-                  const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-                  const url = `${window.location.origin}${base}/share/${previewDoc.id}`;
-                  try {
-                    await navigator.clipboard.writeText(url);
-                    showToast('Ссылка скопирована');
-                  } catch {
-                    showToast(url);
-                  }
-                }}
+                onClick={() => setShareModalOpen(true)}
               >
                 Поделиться
               </Button>
-              <Button
-                className="kb-preview__access-btn"
-                size="md"
-                variant="outlined"
-                color="neutral"
-                startIcon={<Icon path="System Devices/GearSix" size={18} weight="regular" />}
-                onClick={() => setAccessOpen((v) => !v)}
-                aria-label="Настройки доступа"
-                aria-expanded={accessOpen}
-              >
-                <span className="kb-preview__access-label">Настройки доступа</span>
-              </Button>
+              {canAccessSettings ? (
+                <Button
+                  className="kb-preview__access-btn"
+                  size="md"
+                  variant="outlined"
+                  color="neutral"
+                  startIcon={<Icon path="System Devices/GearSix" size={18} weight="regular" />}
+                  onClick={() => setAccessModalOpen(true)}
+                  aria-label="Настройки доступа"
+                >
+                  <span className="kb-preview__access-label">Настройки доступа</span>
+                </Button>
+              ) : null}
             </div>
             <IconButton
               className="kb-preview__close"
@@ -319,67 +313,6 @@ export function PreviewDrawer() {
               onClick={requestClose}
             />
           </header>
-
-          {accessOpen ? (
-            <div className="kb-preview__access-panel" role="region" aria-label="Права доступа">
-              <Text as="p" variant="label-md-bold">
-                Кто видит файл
-              </Text>
-              <Text as="p" variant="body-sm" color="secondary">
-                Текущая роль сессии: {ROLES.find((r) => r.id === role)?.label ?? role}. Изменения —
-                мок для демо.
-              </Text>
-              <ul className="kb-preview__acl-list">
-                {ROLES.map((r) => {
-                  const on = previewDoc.acl.includes(r.id as RoleId);
-                  return (
-                    <li key={r.id}>
-                      <label className="kb-preview__acl-row">
-                        <input
-                          type="checkbox"
-                          checked={on}
-                          onChange={() =>
-                            showToast(
-                              on
-                                ? `Мок: убрать доступ «${r.label}»`
-                                : `Мок: выдать доступ «${r.label}»`,
-                            )
-                          }
-                        />
-                        <span>
-                          <strong>{r.label}</strong>
-                          <span className="kb-preview__meta-muted"> — {r.description}</span>
-                        </span>
-                      </label>
-                    </li>
-                  );
-                })}
-              </ul>
-              {favoriteCollections.length > 0 ? (
-                <div className="kb-preview__fav-collections">
-                  <Text as="p" variant="label-md-bold">
-                    В папку избранного
-                  </Text>
-                  <div className="kb-preview__fav-collections-actions">
-                    {favoriteCollections.map((c) => (
-                      <Button
-                        key={c.id}
-                        size="sm"
-                        color="neutral"
-                        variant="tonal"
-                        onClick={() => {
-                          addDocToFavoriteCollection(c.id, previewDoc.id);
-                          showToast(`Добавлено в «${c.name}»`);
-                        }}
-                      >
-                        {c.name}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
 
           <div className="kb-preview__stage">
             <DocumentViewer key={previewDoc.id} doc={previewDoc} />
@@ -420,6 +353,20 @@ export function PreviewDrawer() {
                 </div>
               ) : null}
             </div>
+            <Button
+              className="kb-preview__doc-page-btn"
+              size="md"
+              variant="contained"
+              color="primary"
+              endIcon={<Icon path="Arrows & Directions/ArrowRight" size={18} weight="bold" />}
+              onClick={() => {
+                const docId = previewDoc.id;
+                requestClose();
+                navigate(`/share/${docId}`);
+              }}
+            >
+              Перейти на страницу с документом
+            </Button>
           </footer>
         </div>
 
@@ -453,6 +400,23 @@ export function PreviewDrawer() {
           onClick={() => requestStep(1)}
         />
       ) : null}
+
+      <ShareDocumentModal
+        open={shareModalOpen}
+        docId={previewDoc?.id ?? null}
+        title={previewDoc?.title}
+        onClose={() => setShareModalOpen(false)}
+      />
+
+      <AccessSettingsModal
+        open={accessModalOpen}
+        target={
+          previewDoc
+            ? { kind: 'document', id: previewDoc.id, title: previewDoc.title }
+            : null
+        }
+        onClose={() => setAccessModalOpen(false)}
+      />
     </div>
   );
 }

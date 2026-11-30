@@ -1,36 +1,58 @@
 #!/usr/bin/env python3
-"""Export docs/pitch/БЗ-2.0-stand-up.html → PDF 16:9 (поскриновые скриншоты)."""
+"""Export pitch HTML → PDF 16:9 (поскриновые скриншоты).
+
+Usage:
+  .venv-pitch/bin/python scripts/export-pitch-pdf.py              # stand-up
+  .venv-pitch/bin/python scripts/export-pitch-pdf.py stand-up
+  .venv-pitch/bin/python scripts/export-pitch-pdf.py update
+"""
 
 from __future__ import annotations
 
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-HTML = ROOT / "docs/pitch/БЗ-2.0-stand-up.html"
-PDF = ROOT / "docs/pitch/БЗ-2.0-stand-up.pdf"
 CHROME = Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 W, H = 1600, 900
-SLIDES = 11
+
+DECKS = {
+    "stand-up": {
+        "html": ROOT / "docs/pitch/БЗ-2.0-stand-up.html",
+        "pdf": ROOT / "docs/pitch/БЗ-2.0-stand-up.pdf",
+        "slides": 11,
+    },
+    "update": {
+        "html": ROOT / "docs/pitch/БЗ-2.0-update.html",
+        "pdf": ROOT / "docs/pitch/БЗ-2.0-update.pdf",
+        "slides": 6,
+    },
+}
 
 
-def main() -> None:
+def export_deck(name: str) -> None:
     from PIL import Image
     import img2pdf
 
+    deck = DECKS[name]
+    html: Path = deck["html"]
+    pdf: Path = deck["pdf"]
+    slides: int = deck["slides"]
+
     if not CHROME.exists():
         raise SystemExit(f"Chrome not found: {CHROME}")
-    if not HTML.exists():
-        raise SystemExit(f"HTML not found: {HTML}")
+    if not html.exists():
+        raise SystemExit(f"HTML not found: {html}")
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp_path = Path(tmp)
         pngs: list[Path] = []
-        for i in range(SLIDES):
+        for i in range(slides):
             out = tmp_path / f"slide-{i:02d}.png"
-            url = HTML.as_uri() + f"?slide={i}"
+            url = html.resolve().as_uri() + f"?slide={i}"
             subprocess.run(
                 [
                     str(CHROME),
@@ -45,7 +67,6 @@ def main() -> None:
                 check=True,
                 capture_output=True,
             )
-            # Normalize exact 1600×900
             im = Image.open(out).convert("RGB")
             if im.size != (W, H):
                 im = im.resize((W, H), Image.Resampling.LANCZOS)
@@ -54,8 +75,15 @@ def main() -> None:
             pngs.append(fixed)
             time.sleep(0.15)
 
-        PDF.write_bytes(img2pdf.convert([str(p) for p in pngs]))
-        print(f"Wrote {PDF} ({PDF.stat().st_size} bytes, {len(pngs)} pages)")
+        pdf.write_bytes(img2pdf.convert([str(p) for p in pngs]))
+        print(f"Wrote {pdf} ({pdf.stat().st_size} bytes, {len(pngs)} pages)")
+
+
+def main() -> None:
+    name = (sys.argv[1] if len(sys.argv) > 1 else "stand-up").strip()
+    if name not in DECKS:
+        raise SystemExit(f"Unknown deck {name!r}. Choose: {', '.join(DECKS)}")
+    export_deck(name)
 
 
 if __name__ == "__main__":
