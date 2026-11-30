@@ -8292,6 +8292,7 @@ html.is-marquee-selecting * {
 
 /* 8 (row) + 22 (chevron) + 2 (gap) + 2 (link pad) − 1 (border) = ось иконок папок */
 .kb-favorites-tree__create-btn {
+  width: 100%;
   justify-content: flex-start !important;
   padding-left: 33px !important;
   padding-right: 12px !important;

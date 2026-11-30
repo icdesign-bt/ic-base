@@ -237,7 +237,6 @@ export function FavoritesTreeNav({
               color="neutral"
               variant="outlined"
               type="button"
-              fullWidth
               startIcon={<Icon path="Office & Editing/ListBullets" size={16} weight="regular" />}
               onClick={() => setCreating(true)}
             >
