@@ -10,8 +10,8 @@ import { LibrarySectionPage } from '@/pages/LibrarySectionPage';
 import { OrgWikiPage } from '@/pages/OrgWikiPage';
 import { PopularPage } from '@/pages/PopularPage';
 import { ScopeFoldersPage } from '@/pages/ScopeFoldersPage';
-import { AssistantPage } from '@/pages/AssistantPage';
 import { SearchPage } from '@/pages/SearchPage';
+import { SharePage } from '@/pages/SharePage';
 import { AppProvider } from '@/state/AppContext';
 
 export default function App() {
@@ -33,9 +33,10 @@ export default function App() {
           <Route path="org-wiki" element={<OrgWikiPage />} />
           <Route path="folder/:folderId" element={<FolderPage />} />
           <Route path="folder/:folderId/upload" element={<FolderPage uploadOpen />} />
-          <Route path="assistant" element={<AssistantPage />} />
+          <Route path="share/:docId" element={<SharePage />} />
           <Route path="search" element={<SearchPage />} />
-          {/* Встречи скрыты: конфликт с «Мои совещания»; знание из встречи — через чип ассистента */}
+          {/* Помощник скрыт в ICE-скоупе; полный образ — archive/yadro-kb-2.0 */}
+          <Route path="assistant" element={<Navigate to="/" replace />} />
           <Route path="meetings" element={<Navigate to="/" replace />} />
           <Route path="meeting/:meetingId" element={<Navigate to="/" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />

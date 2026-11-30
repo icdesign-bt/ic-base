@@ -20,7 +20,6 @@ import {
   type FolderStats,
 } from '@/lib/corpus';
 import { countLabel, filesCountLabel, foldersCountLabel } from '@/lib/format';
-import { matchAssistantEntry } from '@/scenarios/assistantFlows';
 import { useApp } from '@/state/AppContext';
 import { ROLES } from '@/mocks/roles';
 import type { Document } from '@/types/knowledge';
@@ -69,14 +68,6 @@ export function SearchPage() {
     setFolderSearchDraft(draftKey, draft);
   }, [draftKey, draft, setFolderSearchDraft]);
 
-  useEffect(() => {
-    // Скоуп (папка / избранное / популярные) — только keyword, без ассистента.
-    if (scopedOverlay) return;
-    if (q && matchAssistantEntry(q)) {
-      navigate(`/assistant?q=${encodeURIComponent(q)}`, { replace: true });
-    }
-  }, [q, navigate, scopedOverlay]);
-
   const closeScopedSearch = useCallback(() => {
     if (draftKey) setFolderSearchDraft(draftKey, draft);
     if (folder) {
@@ -121,8 +112,11 @@ export function SearchPage() {
             intentLabel: null,
             hiddenByAcl: 0,
           }
-        : searchDocuments(q, role, scopedToFolder ? { folderId } : undefined),
-    [scopedCollection, collectionHits.docs, q, role, scopedToFolder, folderId],
+        : searchDocuments(q, role, {
+            ...(scopedToFolder ? { folderId } : {}),
+            boostDocumentIds: favoriteDocIds,
+          }),
+    [scopedCollection, collectionHits.docs, q, role, scopedToFolder, folderId, favoriteDocIds],
   );
 
   const folderHits = useMemo(
@@ -166,10 +160,6 @@ export function SearchPage() {
         navigate(
           `/search?q=${encodeURIComponent(next)}&scope=${encodeURIComponent(collectionScope)}`,
         );
-        return;
-      }
-      if (matchAssistantEntry(next)) {
-        navigate(`/assistant?q=${encodeURIComponent(next)}`);
         return;
       }
       navigate(`/search?q=${encodeURIComponent(next)}`);

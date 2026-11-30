@@ -16,6 +16,13 @@ import type { Document, RoleId } from '@/types/knowledge';
 
 const FAV_DOCS_KEY = 'ic-base-fav-docs';
 const FAV_FOLDERS_KEY = 'ic-base-fav-folders';
+const FAV_COLLECTIONS_KEY = 'ic-base-fav-collections';
+
+export type FavoriteCollection = {
+  id: string;
+  name: string;
+  docIds: string[];
+};
 
 function readIds(key: string): string[] {
   try {
@@ -34,6 +41,40 @@ function writeIds(key: string, ids: string[]) {
   } catch {
     /* ignore */
   }
+}
+
+function readCollections(key: string): FavoriteCollection[] {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map((item) => {
+        if (!item || typeof item !== 'object') return null;
+        const row = item as Record<string, unknown>;
+        if (typeof row.id !== 'string' || typeof row.name !== 'string') return null;
+        const docIds = Array.isArray(row.docIds)
+          ? row.docIds.filter((x): x is string => typeof x === 'string')
+          : [];
+        return { id: row.id, name: row.name, docIds };
+      })
+      .filter((c): c is FavoriteCollection => Boolean(c));
+  } catch {
+    return [];
+  }
+}
+
+function writeCollections(key: string, collections: FavoriteCollection[]) {
+  try {
+    localStorage.setItem(key, JSON.stringify(collections));
+  } catch {
+    /* ignore */
+  }
+}
+
+function uid(prefix: string) {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
 type AppContextValue = {
@@ -61,10 +102,15 @@ type AppContextValue = {
   resetRecentAssistantChats: () => void;
   favoriteDocIds: string[];
   favoriteFolderIds: string[];
+  favoriteCollections: FavoriteCollection[];
   isDocFavorite: (id: string) => boolean;
   isFolderFavorite: (id: string) => boolean;
   toggleDocFavorite: (id: string) => void;
   toggleFolderFavorite: (id: string) => void;
+  createFavoriteCollection: (name: string) => FavoriteCollection;
+  deleteFavoriteCollection: (id: string) => void;
+  addDocToFavoriteCollection: (collectionId: string, docId: string) => void;
+  removeDocFromFavoriteCollection: (collectionId: string, docId: string) => void;
   /** Инкремент после импорта/удаления — чтобы страницы перечитали corpus overlay. */
   corpusRevision: number;
   bumpCorpus: () => void;
@@ -98,6 +144,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [favoriteDocIds, setFavoriteDocIds] = useState<string[]>(() => readIds(FAV_DOCS_KEY));
   const [favoriteFolderIds, setFavoriteFolderIds] = useState<string[]>(() =>
     readIds(FAV_FOLDERS_KEY),
+  );
+  const [favoriteCollections, setFavoriteCollections] = useState<FavoriteCollection[]>(() =>
+    readCollections(FAV_COLLECTIONS_KEY),
   );
   const [corpusRevision, setCorpusRevision] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
@@ -203,6 +252,53 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const createFavoriteCollection = useCallback((name: string) => {
+    const trimmed = name.trim() || 'Новая папка';
+    const next: FavoriteCollection = { id: uid('favcol'), name: trimmed, docIds: [] };
+    setFavoriteCollections((prev) => {
+      const list = [next, ...prev];
+      writeCollections(FAV_COLLECTIONS_KEY, list);
+      return list;
+    });
+    return next;
+  }, []);
+
+  const deleteFavoriteCollection = useCallback((id: string) => {
+    setFavoriteCollections((prev) => {
+      const list = prev.filter((c) => c.id !== id);
+      writeCollections(FAV_COLLECTIONS_KEY, list);
+      return list;
+    });
+  }, []);
+
+  const addDocToFavoriteCollection = useCallback((collectionId: string, docId: string) => {
+    setFavoriteDocIds((prev) => {
+      if (prev.includes(docId)) return prev;
+      const next = [docId, ...prev];
+      writeIds(FAV_DOCS_KEY, next);
+      return next;
+    });
+    setFavoriteCollections((prev) => {
+      const list = prev.map((c) =>
+        c.id === collectionId && !c.docIds.includes(docId)
+          ? { ...c, docIds: [docId, ...c.docIds] }
+          : c,
+      );
+      writeCollections(FAV_COLLECTIONS_KEY, list);
+      return list;
+    });
+  }, []);
+
+  const removeDocFromFavoriteCollection = useCallback((collectionId: string, docId: string) => {
+    setFavoriteCollections((prev) => {
+      const list = prev.map((c) =>
+        c.id === collectionId ? { ...c, docIds: c.docIds.filter((id) => id !== docId) } : c,
+      );
+      writeCollections(FAV_COLLECTIONS_KEY, list);
+      return list;
+    });
+  }, []);
+
   const value = useMemo(
     () => ({
       role,
@@ -225,10 +321,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       resetRecentAssistantChats,
       favoriteDocIds,
       favoriteFolderIds,
+      favoriteCollections,
       isDocFavorite,
       isFolderFavorite,
       toggleDocFavorite,
       toggleFolderFavorite,
+      createFavoriteCollection,
+      deleteFavoriteCollection,
+      addDocToFavoriteCollection,
+      removeDocFromFavoriteCollection,
       corpusRevision,
       bumpCorpus,
       showToast,
@@ -251,10 +352,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       resetRecentAssistantChats,
       favoriteDocIds,
       favoriteFolderIds,
+      favoriteCollections,
       isDocFavorite,
       isFolderFavorite,
       toggleDocFavorite,
       toggleFolderFavorite,
+      createFavoriteCollection,
+      deleteFavoriteCollection,
+      addDocToFavoriteCollection,
+      removeDocFromFavoriteCollection,
       corpusRevision,
       bumpCorpus,
       showToast,

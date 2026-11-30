@@ -3,8 +3,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Avatar, Button, Text } from 'ic-kit';
 import { ThemeSwitcher } from '@/components/layout/ThemeSwitcher';
 import { CURRENT_USER } from '@/lib/currentUser';
+import { ROLES } from '@/mocks/roles';
 import { resetNotificationsToDemo } from '@/utils/notificationsStorage';
 import { useApp } from '@/state/AppContext';
+import type { RoleId } from '@/types/knowledge';
 
 function GearIcon() {
   return (
@@ -33,7 +35,7 @@ type Props = {
 
 export function HeaderSettings({ avatarTo = '/dashboard', layout = 'toolbar' }: Props) {
   const navigate = useNavigate();
-  const { resetRecentAssistantChats } = useApp();
+  const { role, setRole, resetRecentAssistantChats, showToast } = useApp();
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -135,6 +137,30 @@ export function HeaderSettings({ avatarTo = '/dashboard', layout = 'toolbar' }: 
               </Text>
             </div>
           </div>
+
+          <Text as="p" variant="label-md-bold" className="kb-settings-panel__label">
+            Роль (админ-права, мок)
+          </Text>
+          <div className="kb-settings-panel__roles" role="radiogroup" aria-label="Роль доступа">
+            {ROLES.map((r) => (
+              <label key={r.id} className="kb-settings-panel__role">
+                <input
+                  type="radio"
+                  name="kb-demo-role"
+                  checked={role === r.id}
+                  onChange={() => {
+                    setRole(r.id as RoleId);
+                    showToast(`Роль: ${r.label}`);
+                  }}
+                />
+                <span>
+                  <strong>{r.label}</strong>
+                  <span className="kb-settings-panel__role-desc">{r.description}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+
           <Text as="p" variant="label-md-bold" className="kb-settings-panel__label">
             Тема
           </Text>
@@ -146,7 +172,7 @@ export function HeaderSettings({ avatarTo = '/dashboard', layout = 'toolbar' }: 
             className="kb-settings-panel__action"
             onClick={resetDemoChats}
           >
-            Сбросить прогресс чатов
+            Сбросить демо-состояние
           </Button>
           <Button
             size="md"

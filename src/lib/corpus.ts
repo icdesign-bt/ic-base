@@ -280,6 +280,8 @@ export function mentionsForRole(role: RoleId) {
 export type SearchDocumentsOptions = {
   /** Ограничить выдачу деревом папки (сама + подпапки). Без сценариев ассистента. */
   folderId?: string;
+  /** Документы из избранного поднимаются в выдаче. */
+  boostDocumentIds?: string[];
 };
 
 export type SearchFoldersOptions = {
@@ -332,6 +334,7 @@ export function searchDocuments(
 
   // Внутри папки — только keyword, без увода в умные сценарии.
   const intent = folderId ? null : matchIntent(query);
+  const boost = new Set(options?.boostDocumentIds ?? []);
 
   if (intent) {
     const hits = intent.searchDocumentIds
@@ -339,14 +342,19 @@ export function searchDocuments(
         const doc = visible.find((d) => d.id === id);
         if (!doc) return null;
         const snippet = doc.body.slice(0, 160) + (doc.body.length > 160 ? '…' : '');
+        const base = 1 - index * 0.08;
+        const favored = boost.has(id);
         return {
           documentId: doc.id,
-          score: 1 - index * 0.08,
+          score: Math.min(1, base + (favored ? 0.12 : 0)),
           snippet,
-          reason: `Сценарий: ${intent.label}`,
+          reason: favored
+            ? `Сценарий: ${intent.label} · в избранном`
+            : `Сценарий: ${intent.label}`,
         } satisfies SearchHit;
       })
-      .filter((h): h is SearchHit => h !== null);
+      .filter((h): h is SearchHit => h !== null)
+      .sort((a, b) => b.score - a.score);
 
     const hiddenByAcl = intent.searchDocumentIds.filter(
       (id) => !visible.some((d) => d.id === id) && Boolean(getDocument(id)),
@@ -367,11 +375,19 @@ export function searchDocuments(
       if (!q) return null;
       const first = q.split(/\s+/)[0] ?? q;
       if (!hay.includes(first)) return null;
+      const favored = boost.has(doc.id);
+      const base = hay.includes(q) ? 0.7 : 0.4;
       return {
         documentId: doc.id,
-        score: hay.includes(q) ? 0.7 : 0.4,
+        score: Math.min(1, base + (favored ? 0.2 : 0)),
         snippet: doc.body.slice(0, 160) + (doc.body.length > 160 ? '…' : ''),
-        reason: folderId ? 'Совпадение в папке' : 'Совпадение по тексту',
+        reason: favored
+          ? folderId
+            ? 'Совпадение в папке · в избранном'
+            : 'В избранном'
+          : folderId
+            ? 'Совпадение в папке'
+            : 'Совпадение по тексту',
       } satisfies SearchHit;
     })
     .filter((h): h is SearchHit => h !== null)

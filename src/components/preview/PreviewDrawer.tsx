@@ -6,7 +6,9 @@ import { PersonAvatar } from '@/components/people/PersonAvatar';
 import { DocumentViewer } from '@/components/preview/PreviewViewers';
 import { getDocumentAttribution, getDocumentPreviewFacts } from '@/lib/documentMeta';
 import { formatDocDate } from '@/lib/format';
+import { ROLES } from '@/mocks/roles';
 import { useApp } from '@/state/AppContext';
+import type { RoleId } from '@/types/knowledge';
 
 const CLOSE_MS = 500;
 const STEP_MS = 160;
@@ -29,9 +31,14 @@ export function PreviewDrawer() {
     closePreview,
     isDocFavorite,
     toggleDocFavorite,
+    showToast,
+    role,
+    favoriteCollections,
+    addDocToFavoriteCollection,
   } = useApp();
   const [open, setOpen] = useState(false);
   const [slide, setSlide] = useState<SlidePhase>('idle');
+  const [accessOpen, setAccessOpen] = useState(false);
   const titleId = useId();
   const closeTimer = useRef<number | null>(null);
   const stepTimer = useRef<number | null>(null);
@@ -42,6 +49,7 @@ export function PreviewDrawer() {
   const requestClose = useCallback(() => {
     if (stepping.current) return;
     setOpen(false);
+    setAccessOpen(false);
     setSlide('idle');
     hasOpened.current = false;
     if (closeTimer.current) window.clearTimeout(closeTimer.current);
@@ -54,6 +62,7 @@ export function PreviewDrawer() {
   useEffect(() => {
     if (!previewDoc) {
       setOpen(false);
+      setAccessOpen(false);
       setSlide('idle');
       hasOpened.current = false;
       stepping.current = false;
@@ -272,11 +281,20 @@ export function PreviewDrawer() {
                 variant="tonal"
                 color="primary"
                 startIcon={
-                  <Icon path="Arrows & Directions/ArrowSquareOut" size={18} weight="regular" />
+                  <Icon path="Communication/ShareNetwork" size={18} weight="regular" />
                 }
-                onClick={() => window.alert('Мок: полное открытие — в следующем контуре')}
+                onClick={async () => {
+                  const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+                  const url = `${window.location.origin}${base}/share/${previewDoc.id}`;
+                  try {
+                    await navigator.clipboard.writeText(url);
+                    showToast('Ссылка скопирована');
+                  } catch {
+                    showToast(url);
+                  }
+                }}
               >
-                Открыть
+                Поделиться
               </Button>
               <Button
                 className="kb-preview__access-btn"
@@ -284,8 +302,9 @@ export function PreviewDrawer() {
                 variant="outlined"
                 color="neutral"
                 startIcon={<Icon path="System Devices/GearSix" size={18} weight="regular" />}
-                onClick={() => window.alert('Мок: настройки доступа')}
+                onClick={() => setAccessOpen((v) => !v)}
                 aria-label="Настройки доступа"
+                aria-expanded={accessOpen}
               >
                 <span className="kb-preview__access-label">Настройки доступа</span>
               </Button>
@@ -300,6 +319,67 @@ export function PreviewDrawer() {
               onClick={requestClose}
             />
           </header>
+
+          {accessOpen ? (
+            <div className="kb-preview__access-panel" role="region" aria-label="Права доступа">
+              <Text as="p" variant="label-md-bold">
+                Кто видит файл
+              </Text>
+              <Text as="p" variant="body-sm" color="secondary">
+                Текущая роль сессии: {ROLES.find((r) => r.id === role)?.label ?? role}. Изменения —
+                мок для демо.
+              </Text>
+              <ul className="kb-preview__acl-list">
+                {ROLES.map((r) => {
+                  const on = previewDoc.acl.includes(r.id as RoleId);
+                  return (
+                    <li key={r.id}>
+                      <label className="kb-preview__acl-row">
+                        <input
+                          type="checkbox"
+                          checked={on}
+                          onChange={() =>
+                            showToast(
+                              on
+                                ? `Мок: убрать доступ «${r.label}»`
+                                : `Мок: выдать доступ «${r.label}»`,
+                            )
+                          }
+                        />
+                        <span>
+                          <strong>{r.label}</strong>
+                          <span className="kb-preview__meta-muted"> — {r.description}</span>
+                        </span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+              {favoriteCollections.length > 0 ? (
+                <div className="kb-preview__fav-collections">
+                  <Text as="p" variant="label-md-bold">
+                    В папку избранного
+                  </Text>
+                  <div className="kb-preview__fav-collections-actions">
+                    {favoriteCollections.map((c) => (
+                      <Button
+                        key={c.id}
+                        size="sm"
+                        color="neutral"
+                        variant="tonal"
+                        onClick={() => {
+                          addDocToFavoriteCollection(c.id, previewDoc.id);
+                          showToast(`Добавлено в «${c.name}»`);
+                        }}
+                      >
+                        {c.name}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="kb-preview__stage">
             <DocumentViewer key={previewDoc.id} doc={previewDoc} />

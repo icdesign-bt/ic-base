@@ -2,7 +2,7 @@ type Props = {
   className?: string;
 };
 
-/** Логотип «Ядро» — стопка glass-дисков + wordmark Moscow Sans. */
+/** Логотип Базы знаний — стопка glass-дисков + wordmark Moscow Sans. */
 export function KbLogo({ className }: Props) {
   return (
     <span className={className ?? 'kb-logo'}>
@@ -99,9 +99,9 @@ export function KbLogo({ className }: Props) {
         />
       </svg>
       <span className="kb-logo__wordmark" aria-hidden>
-        Ядро
+        База знаний
       </span>
-      <span className="visually-hidden">Ядро — База знаний ИЦ</span>
+      <span className="visually-hidden">База знаний ИЦ</span>
     </span>
   );
 }

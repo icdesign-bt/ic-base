@@ -122,11 +122,12 @@ html {
 
 .kb-logo__wordmark {
   font-family: var(--font-family-sans, "Moscow Sans W", system-ui, sans-serif);
-  font-size: 22px;
+  font-size: 18px;
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.1;
   letter-spacing: -0.03em;
   color: var(--app-text, #1a1a1f);
+  white-space: nowrap;
 }
 
 .kb-logo__version {
@@ -7859,4 +7860,140 @@ button.kb-zip-tree__main {
   .kb-upload-wizard__step-label {
     display: none;
   }
+}
+
+/* —— ICE pivot: favorites collections, share, role ACL —— */
+
+.kb-landing-search__frequent-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+}
+
+.kb-favorites-create__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.kb-favorites-create__form > :first-child {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.kb-favorites-add {
+  margin: 8px 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--app-border);
+  background: color-mix(in srgb, var(--app-surface, #fff) 80%, transparent);
+}
+
+.kb-favorites-add__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kb-favorites-collection-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.kb-share-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--app-border);
+  background: color-mix(in srgb, var(--app-surface, #fff) 92%, transparent);
+}
+
+.kb-share-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.kb-share-card__url {
+  word-break: break-all;
+  margin: 0;
+}
+
+.kb-settings-panel__roles {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.kb-settings-panel__role {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--app-border);
+  cursor: pointer;
+}
+
+.kb-settings-panel__role:has(input:checked) {
+  border-color: color-mix(in srgb, var(--primary-main, #5b5ef0) 45%, var(--app-border));
+  background: color-mix(in srgb, var(--primary-main, #5b5ef0) 8%, transparent);
+}
+
+.kb-settings-panel__role input {
+  margin-top: 3px;
+}
+
+.kb-settings-panel__role-desc {
+  display: block;
+  font-size: 12px;
+  color: var(--app-muted, #8b8499);
+}
+
+.kb-preview__access-panel {
+  margin: 0 16px 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--app-border);
+  background: color-mix(in srgb, var(--app-surface, #fff) 88%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kb-preview__acl-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kb-preview__acl-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.kb-preview__fav-collections-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }

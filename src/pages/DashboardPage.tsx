@@ -2,22 +2,24 @@ import { useMemo, useState } from 'react';
 import { Icon, Input, Text } from 'ic-kit';
 import { DocumentFileCard } from '@/components/docs/DocumentFileCard';
 import { FolderCard } from '@/components/docs/FolderCard';
-import { DashboardChats } from '@/components/home/DashboardChats';
 import { DashboardProfile } from '@/components/home/DashboardProfile';
 import { MixedItemsRow } from '@/components/home/MixedItemsRow';
 import { SectionTitleLink } from '@/components/home/SectionTitleLink';
 import { matchesNameQuery } from '@/components/home/SectionQuickSearch';
 import {
+  folderStatsForRole,
   frequentItemsForRole,
+  getDocument,
   recentDocumentsForRole,
   recentFoldersForRole,
   uploadedItemsForRole,
+  type FrequentEntry,
 } from '@/lib/corpus';
 import { CURRENT_USER } from '@/lib/currentUser';
 import { useApp } from '@/state/AppContext';
 
 export function DashboardPage() {
-  const { role } = useApp();
+  const { role, favoriteDocIds, favoriteFolderIds } = useApp();
   const [query, setQuery] = useState('');
   const q = query.trim();
 
@@ -25,6 +27,17 @@ export function DashboardPage() {
   const recentFolders = useMemo(() => recentFoldersForRole(role), [role]);
   const recent = useMemo(() => recentDocumentsForRole(role), [role]);
   const uploaded = useMemo(() => uploadedItemsForRole(role), [role]);
+  const favorites = useMemo(() => {
+    const folders: FrequentEntry[] = favoriteFolderIds
+      .map((id) => folderStatsForRole(id, role))
+      .filter((f): f is NonNullable<typeof f> => Boolean(f))
+      .map((folder) => ({ kind: 'folder' as const, folder }));
+    const docs: FrequentEntry[] = favoriteDocIds
+      .map((id) => getDocument(id))
+      .filter((d): d is NonNullable<typeof d> => Boolean(d))
+      .map((document) => ({ kind: 'document' as const, document }));
+    return [...folders, ...docs];
+  }, [favoriteDocIds, favoriteFolderIds, role]);
 
   const filteredFolders = useMemo(
     () => recentFolders.filter((folder) => matchesNameQuery(folder.name, q)).slice(0, 4),
@@ -56,21 +69,29 @@ export function DashboardPage() {
     [frequent, q],
   );
 
+  const filteredFavorites = useMemo(
+    () =>
+      favorites
+        .filter((item) =>
+          matchesNameQuery(item.kind === 'folder' ? item.folder.name : item.document.title, q),
+        )
+        .slice(0, 4),
+    [favorites, q],
+  );
+
   const firstName = CURRENT_USER.fullName.split(' ')[0] ?? 'Константин';
 
   return (
     <div className="kb-page kb-page--dashboard">
-      <div className="kb-dashboard kb-dashboard--with-chats">
-        <DashboardChats />
-
+      <div className="kb-dashboard">
         <div className="kb-dashboard__main">
           <div className="kb-dashboard__intro">
             <Text as="h1" variant="heading-h4" className="kb-dashboard__title">
               Привет, {firstName}!
             </Text>
             <Text as="p" variant="body-lg" color="secondary" className="kb-dashboard__lead">
-              Это ваш дашборд в Ядре. Ищите по названию и просматривайте актуальные файлы с помощью
-              превью.
+              Это ваш дашборд в Базе знаний. Ищите по названию и просматривайте актуальные файлы с
+              помощью превью.
             </Text>
           </div>
 
@@ -131,6 +152,17 @@ export function DashboardPage() {
             <SectionTitleLink title="Ваши файлы и папки" to="/library/uploaded" />
             <div className="kb-section-preview">
               <MixedItemsRow items={filteredUploaded} wrap emptyLabel="Ничего не найдено" />
+            </div>
+          </section>
+
+          <section className="kb-section">
+            <SectionTitleLink title="Избранное" to="/favorites" />
+            <div className="kb-section-preview">
+              <MixedItemsRow
+                items={filteredFavorites}
+                wrap
+                emptyLabel={q ? 'Ничего не найдено' : 'Пока пусто — добавьте файлы звёздочкой'}
+              />
             </div>
           </section>
 

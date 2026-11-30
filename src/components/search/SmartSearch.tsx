@@ -2,7 +2,6 @@ import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Icon, Input } from 'ic-kit';
 import { recentQueries } from '@/lib/corpus';
-import { matchAssistantEntry } from '@/scenarios/assistantFlows';
 import { useApp } from '@/state/AppContext';
 
 export function SmartSearch() {
@@ -23,10 +22,6 @@ export function SmartSearch() {
     setSearchQuery(q);
     pushSearchHistory(q);
     setOpen(false);
-    if (matchAssistantEntry(q)) {
-      navigate(`/assistant?q=${encodeURIComponent(q)}`);
-      return;
-    }
     navigate(`/search?q=${encodeURIComponent(q)}`);
   }
 
