@@ -5,6 +5,7 @@ import { CreateFolderModal } from '@/components/docs/CreateFolderModal';
 import { UploadWizard } from '@/components/docs/UploadWizard';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useSpeechToText } from '@/hooks/useSpeechToText';
+import { recentQueries } from '@/lib/corpus';
 import { useApp } from '@/state/AppContext';
 
 /** Названия файлов из моков — keyword-поиск по ним находит документ. */
@@ -47,9 +48,10 @@ type Props = {
 /** Поиск + «Загрузить файл» / «Создать раздел» (только лендинг). */
 export function KbSearchBar({ className }: Props) {
   const navigate = useNavigate();
-  const { setSearchQuery, pushSearchHistory, bumpCorpus, role } = useApp();
+  const { setSearchQuery, searchHistory, pushSearchHistory, bumpCorpus, role } = useApp();
   const canMutateRoot = role === 'admin';
   const [query, setQuery] = useState('');
+  const [focused, setFocused] = useState(false);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -66,6 +68,18 @@ export function KbSearchBar({ className }: Props) {
     return `Например: ${placeholderLabel(sample)}`;
   }, []);
 
+  const recentSuggestions = useMemo(() => {
+    const fromMocks = recentQueries().map((q) => q.text);
+    const merged = [...searchHistory, ...fromMocks.filter((t) => !searchHistory.includes(t))];
+    const needle = query.trim().toLowerCase();
+    const filtered = needle
+      ? merged.filter((t) => t.toLowerCase().includes(needle) && t.toLowerCase() !== needle)
+      : merged;
+    return filtered.slice(0, 3);
+  }, [searchHistory, query]);
+
+  const showSuggest = focused && recentSuggestions.length > 0;
+
   useLayoutEffect(() => {
     if (!mobile) return;
     const el = wrapRef.current?.querySelector<HTMLTextAreaElement>('textarea');
@@ -79,6 +93,7 @@ export function KbSearchBar({ className }: Props) {
       const q = (raw ?? query).trim();
       if (!q) return;
       setQuery(q);
+      setFocused(false);
       setSearchQuery(q);
       pushSearchHistory(q);
       navigate(`/search?q=${encodeURIComponent(q)}`);
@@ -130,51 +145,69 @@ export function KbSearchBar({ className }: Props) {
     .filter(Boolean)
     .join(' ');
 
+  const fieldProps = {
+    className: fieldClass,
+    size: 'lg' as const,
+    fullWidth: true,
+    enterKeyHint: 'search' as const,
+    autoComplete: 'off',
+    placeholder: listening ? 'Слушаю…' : placeholder,
+    value: query,
+    onChange: (e: { target: { value: string } }) => setQuery(e.target.value),
+    onFocus: () => setFocused(true),
+    onBlur: () => {
+      window.setTimeout(() => setFocused(false), 150);
+    },
+    onKeyDown: (e: { key: string; preventDefault: () => void }) => {
+      if (e.key === 'Escape') {
+        setFocused(false);
+        return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        find();
+      }
+    },
+    'aria-label': 'Поиск по базе знаний',
+    'aria-expanded': showSuggest,
+    'aria-controls': showSuggest ? 'kb-landing-search-suggest' : undefined,
+    endIcon,
+  };
+
   return (
     <div className={['kb-landing-search', className].filter(Boolean).join(' ')}>
       <div className="kb-landing-search__field" ref={wrapRef}>
         {mobile ? (
-          <TextArea
-            className={fieldClass}
-            size="lg"
-            fullWidth
-            rows={2}
-            resizable={false}
-            enterKeyHint="search"
-            autoComplete="off"
-            placeholder={listening ? 'Слушаю…' : placeholder}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                find();
-              }
-            }}
-            aria-label="Поиск по базе знаний"
-            endIcon={endIcon}
-          />
+          <TextArea {...fieldProps} rows={2} resizable={false} />
         ) : (
-          <Input
-            className={fieldClass}
-            size="lg"
-            fullWidth
-            type="search"
-            enterKeyHint="search"
-            autoComplete="off"
-            placeholder={listening ? 'Слушаю…' : placeholder}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                find();
-              }
-            }}
-            aria-label="Поиск по базе знаний"
-            endIcon={endIcon}
-          />
+          <Input {...fieldProps} type="search" />
         )}
+
+        {showSuggest ? (
+          <div
+            id="kb-landing-search-suggest"
+            className="kb-landing-search__dropdown"
+            role="listbox"
+            aria-label="Последние запросы"
+          >
+            <p className="kb-landing-search__dropdown-label">Последние запросы</p>
+            <ul className="kb-landing-search__suggest-list">
+              {recentSuggestions.map((text) => (
+                <li key={text}>
+                  <button
+                    type="button"
+                    role="option"
+                    className="kb-landing-search__suggest"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => find(text)}
+                  >
+                    <span className="kb-landing-search__suggest-text">{text}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </div>
 
       {canMutateRoot ? (
