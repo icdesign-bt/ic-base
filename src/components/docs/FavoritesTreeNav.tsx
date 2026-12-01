@@ -18,7 +18,7 @@ type Props = {
 
 /** Левое дерево: список папок раздела (мои файлы / популярные) без дубля заголовка. */
 export function FavoritesTreeNav({
-  title = 'Мои файлы и папки',
+  title = 'Избранное',
   folders: foldersProp,
   emptyLabel = 'Нет избранных папок',
   ariaLabel,

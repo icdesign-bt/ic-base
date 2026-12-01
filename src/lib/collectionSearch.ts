@@ -13,7 +13,7 @@ export const COLLECTION_SEARCH_META: Record<
   { label: string; backTo: string; draftKey: string }
 > = {
   favorites: {
-    label: 'Мои файлы и папки',
+    label: 'Избранное',
     backTo: '/favorites',
     draftKey: 'scope:favorites',
   },

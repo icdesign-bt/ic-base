@@ -103,9 +103,9 @@ export function FavoritesPage() {
     >
       <div className="kb-page__heading kb-page__heading--favorites">
         <Text as="h1" variant="heading-h4" className="kb-page__title">
-          Мои файлы и папки
+          Избранное
         </Text>
-        <div className="kb-folder-toolbar" role="toolbar" aria-label="Действия в моих файлах">
+        <div className="kb-folder-toolbar" role="toolbar" aria-label="Действия в избранном">
           {isNarrow ? (
             <IconButton
               className="kb-folder-toolbar__icon-btn"

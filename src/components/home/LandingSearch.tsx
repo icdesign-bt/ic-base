@@ -53,7 +53,7 @@ export function LandingFrequent() {
       : 'Пока нет часто используемых';
 
   return (
-    <section className="kb-landing-search__frequent" aria-label="Мои файлы и популярные">
+    <section className="kb-landing-search__frequent" aria-label="Избранное и популярные">
       <div className="kb-landing-freq-tabs" role="tablist" aria-label="Разделы">
         {hasFavorites ? (
           <button
@@ -65,7 +65,7 @@ export function LandingFrequent() {
             className={`kb-landing-freq-tabs__tab${active === 'favorites' ? ' is-active' : ''}`}
             onClick={() => setTab('favorites')}
           >
-            Мои файлы
+            Избранное
           </button>
         ) : null}
         <button

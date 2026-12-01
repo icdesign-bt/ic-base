@@ -156,7 +156,7 @@ export function DashboardPage() {
           </section>
 
           <section className="kb-section">
-            <SectionTitleLink title="Мои файлы и папки" to="/favorites" />
+            <SectionTitleLink title="Избранное" to="/favorites" />
             <div className="kb-section-preview">
               <MixedItemsRow
                 items={filteredFavorites}

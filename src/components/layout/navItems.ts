@@ -36,7 +36,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     to: '/favorites',
-    label: 'Мои файлы и папки',
+    label: 'Избранное',
     icon: 'Communication/Star',
     match: (path) => {
       if (path.startsWith('/favorites')) return true;

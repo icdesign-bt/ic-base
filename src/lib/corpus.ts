@@ -74,7 +74,7 @@ export function folderBreadcrumbTrail(folderId: string): FolderBreadcrumbItem[] 
     ? [
         {
           id: 'scope-my-files',
-          label: 'Мои файлы и папки',
+          label: 'Избранное',
           to: '/favorites',
         },
       ]
