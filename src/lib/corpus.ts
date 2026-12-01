@@ -7,7 +7,11 @@ import { MY_FOLDERS_ROOT_ID } from '@/mocks/folders';
 import { getLastMeeting, MEETINGS } from '@/mocks/meetings';
 import { RECENT_DOCUMENTS, RECENT_QUERIES } from '@/mocks/recent';
 import { USER_UPLOADED_ITEMS } from '@/mocks/uploaded';
-import { matchIntent } from '@/scenarios/intents';
+import {
+  documentMatchesInnovacapitalYear,
+  extractQueryYear,
+  matchIntent,
+} from '@/scenarios/intents';
 import type {
   Document,
   Folder,
@@ -388,7 +392,13 @@ export function searchDocuments(
   const boost = new Set(options?.boostDocumentIds ?? []);
 
   if (intent) {
-    const hits = intent.searchDocumentIds
+    const year = intent.id === 'innovacapital' ? extractQueryYear(query) : null;
+    const intentIds = year
+      ? intent.searchDocumentIds.filter((id) => documentMatchesInnovacapitalYear(id, year))
+      : intent.searchDocumentIds;
+    const intentLabel = year ? `${intent.label} · ${year}` : intent.label;
+
+    const hits = intentIds
       .map((id, index) => {
         const doc = visible.find((d) => d.id === id);
         if (!doc) return null;
@@ -400,21 +410,21 @@ export function searchDocuments(
           score: Math.min(1, base + (favored ? 0.12 : 0)),
           snippet,
           reason: favored
-            ? `Сценарий: ${intent.label} · в избранном`
-            : `Сценарий: ${intent.label}`,
+            ? `Сценарий: ${intentLabel} · в избранном`
+            : `Сценарий: ${intentLabel}`,
         } satisfies SearchHit;
       })
       .filter((h): h is SearchHit => h !== null)
       .sort((a, b) => b.score - a.score);
 
-    const hiddenByAcl = intent.searchDocumentIds.filter(
+    const hiddenByAcl = intentIds.filter(
       (id) => !visible.some((d) => d.id === id) && Boolean(getDocument(id)),
     ).length;
 
     return {
       hits,
       intentId: intent.id,
-      intentLabel: intent.label,
+      intentLabel,
       hiddenByAcl,
     };
   }

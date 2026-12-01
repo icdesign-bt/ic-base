@@ -13,9 +13,14 @@ export const INTENT_SCENARIOS: IntentScenario[] = [
       'нужна актуальная документация по Инновационной столице',
       'актуальная документация по инновационной столице',
       'актуальные документы по инновационной столице',
+      'документы по инновационной столице',
+      'документы по инновационной столице 2027',
+      'документы по инновационной столице 2026',
+      'документы по инновационной столице 2025',
       'документы инновационная столица',
       'документы инновационной столицы',
       'инновационная столица февраль 2027',
+      'инновационная столица 2027',
       'программа инновационной столицы',
       'что есть по инновационной столице',
       'материалы мероприятия инновационная столица',
@@ -23,21 +28,29 @@ export const INTENT_SCENARIOS: IntentScenario[] = [
       'стенды инновационная столица',
       'программа февраля 2027 инновационная столица',
     ],
+    // Без года: архив сверху — визуально отличается от фильтра «2027».
     searchDocumentIds: [
+      // 2025 — архив
+      'doc-ic-2025-program',
+      'doc-ic-2025-recap',
+      'doc-ic-2025-stands',
+      // 2026 — архив
+      'doc-ic-2026-brief',
+      'doc-ic-2026-program',
+      'doc-ic-2026-deck',
+      // прочие материалы ИС (не входят в узкий пакет 2027)
+      'doc-txt-readme-ic',
+      'doc-ic-overview',
+      'doc-ic-deck-draft-ai',
+      'doc-ic-pack-orgcommittee',
+      // 2027 — актуальный пакет (ровно 7, см. INNOVACAPITAL_YEAR_DOC_IDS)
       'doc-ic-brief',
       'doc-ic-program',
       'doc-ic-stands',
       'doc-ic-deck',
       'doc-ic-map',
       'doc-ic-ideas',
-      'doc-txt-readme-ic',
-      'doc-ic-overview',
-      'doc-ic-2026-brief',
-      'doc-ic-2026-program',
-      'doc-ic-2026-deck',
-      'doc-ic-2025-program',
-      'doc-ic-2025-recap',
-      'doc-ic-2025-stands',
+      'doc-ic-pack-archive',
     ],
     chat: {
       intentId: 'innovacapital',
@@ -131,7 +144,7 @@ export const INTENT_SCENARIOS: IntentScenario[] = [
 export const DEMO_QUERY_CHIPS: { label: string; query: string }[] = [
   {
     label: 'Инновационная столица',
-    query: 'Покажи файлы инновационной столицы',
+    query: 'Документы по инновационной столице',
   },
   {
     label: 'Как завести инициативу',
@@ -150,6 +163,32 @@ function normalize(text: string): string {
     .replace(/[^a-zа-я0-9\s&]/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+/** Год из запроса (2025–2029) — для сужения сценария «Инновационная столица». */
+export function extractQueryYear(query: string): string | null {
+  const m = normalize(query).match(/\b(202[5-9])\b/);
+  return m?.[1] ?? null;
+}
+
+/** Фиксированные наборы по году — демо: «… 2027» → ровно 7 файлов. */
+export const INNOVACAPITAL_YEAR_DOC_IDS: Record<string, readonly string[]> = {
+  '2027': [
+    'doc-ic-brief',
+    'doc-ic-program',
+    'doc-ic-stands',
+    'doc-ic-deck',
+    'doc-ic-map',
+    'doc-ic-ideas',
+    'doc-ic-pack-archive',
+  ],
+  '2026': ['doc-ic-2026-brief', 'doc-ic-2026-program', 'doc-ic-2026-deck'],
+  '2025': ['doc-ic-2025-program', 'doc-ic-2025-recap', 'doc-ic-2025-stands'],
+};
+
+export function documentMatchesInnovacapitalYear(docId: string, year: string): boolean {
+  const ids = INNOVACAPITAL_YEAR_DOC_IDS[year];
+  return ids ? ids.includes(docId) : false;
 }
 
 /** Лёгкий fuzzy: доля токенов запроса, встретившихся в фразе или наоборот. */

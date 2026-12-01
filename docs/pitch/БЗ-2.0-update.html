@@ -119,10 +119,11 @@ h1,h2,p{margin:0}
 .kpi .delta.up{color:var(--ac3)}
 .kpi .delta.down{color:#e53935}
 
-.chart-wrap{margin-top:28px;display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:end}
+.chart-wrap{margin-top:28px;display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:stretch}
 .chart-wrap > div{padding:20px 22px;border:1px solid var(--glass-border);border-radius:20px;
   background:var(--glass);box-shadow:var(--glass-shadow);backdrop-filter:blur(20px) saturate(1.2);
-  -webkit-backdrop-filter:blur(20px) saturate(1.2)}
+  -webkit-backdrop-filter:blur(20px) saturate(1.2);display:flex;flex-direction:column;min-height:100%}
+.chart-wrap > div > .meta{margin-top:auto;padding-top:20px}
 .bars{display:flex;flex-direction:column;gap:14px;margin-top:12px}
 .bar-row{display:grid;grid-template-columns:160px 1fr 56px;gap:14px;align-items:center}
 .bar-row .name{font:600 16px/1.2 var(--T)}
@@ -143,7 +144,7 @@ h1,h2,p{margin:0}
 .split-legend b{color:var(--ink);font-weight:700}
 
 /* Laptop mock */
-.demo-wrap{margin-top:20px;display:grid;place-items:center}
+.demo-wrap{margin-top:120px;display:grid;place-items:center}
 .laptop{width:1180px;filter:drop-shadow(0 28px 60px rgba(124,58,237,.22))}
 .laptop-lid{background:linear-gradient(180deg,#2a2438,#1a1624);border-radius:18px 18px 0 0;
   padding:12px 12px 0;border:1px solid rgba(255,255,255,.12)}
@@ -206,12 +207,12 @@ h1,h2,p{margin:0}
     </div>
     <div style="margin-top:36px;display:grid;grid-template-columns:1fr 1fr;gap:0 48px">
       <div class="pain-item a" style="--d:4">
-        <div class="t">Что просили в CJM</div>
-        <div class="d">Быстрая навигация по найденному. Скачать папку архивом. Свои разделы — не тонуть в общем списке.</div>
+        <div class="t">Что было в исследовании</div>
+        <div class="d">Быстрый поиск по контексту. Скачать папку архивом. Свои разделы и папки. Удобная навигация в избранном.</div>
       </div>
       <div class="pain-item a" style="--d:5">
-        <div class="t">Что болит сейчас</div>
-        <div class="d">Поиск по имени, не по смыслу. Качают пачку «на всякий случай». Запросы на документы уходят в личку.</div>
+        <div class="t">Что сейчас</div>
+        <div class="d">Поиск по имени, не по смыслу. Качают много файлов «на всякий случай». Запросы на документы уходят в личку.</div>
       </div>
     </div>
   </section>
@@ -219,7 +220,7 @@ h1,h2,p{margin:0}
   <!-- 03 · intro 2: metrika -->
   <section class="slide" data-k="Метрика">
     <p class="pill a" style="--d:0">Интро 2 · Яндекс Метрика · 1–30 ноября 2026</p>
-    <h1 class="h1 sm a" style="--d:1">Сервис живой.<br>Люди заходят сами.</h1>
+    <h1 class="h1 sm a" style="--d:1">База знаний –<br>популярные сервис.</h1>
     <div class="kpi-row a" style="--d:2">
       <div class="kpi">
         <div class="n">1 088</div>
@@ -267,7 +268,7 @@ h1,h2,p{margin:0}
             <div class="val">10</div>
           </div>
         </div>
-        <p class="meta" style="margin-top:16px">~80% заходят напрямую — закладка или привычный URL.</p>
+        <p class="meta">~80% заходят напрямую — закладка или привычный URL.</p>
       </div>
       <div>
         <div class="block-label">Новые и вернувшиеся</div>
@@ -279,7 +280,7 @@ h1,h2,p{margin:0}
           <span class="l-new"><b>59%</b> новых · 166</span>
           <span class="l-ret"><b>41%</b> вернувшихся · 116</span>
         </div>
-        <p class="meta" style="margin-top:20px">Аудитория есть. Нужен продукт, в котором быстрее находят нужное.</p>
+        <p class="meta" style="margin-top:20px">Аудитория есть. Повторные заходы почти половина.</p>
       </div>
     </div>
   </section>
@@ -303,7 +304,7 @@ h1,h2,p{margin:0}
         </div>
         <div class="n">02</div>
         <b>Предпросмотр</b>
-        <p>Листать PDF и слайды до скачивания.</p>
+        <p>Возможность посмотреть весь документ до скачивания.</p>
       </article>
       <article class="feat">
         <div class="ill" aria-hidden="true">
@@ -319,7 +320,7 @@ h1,h2,p{margin:0}
         </div>
         <div class="n">04</div>
         <b>Скачать папку архивом</b>
-        <p>Один ZIP — без ручной сборки по файлам.</p>
+        <p>Один ZIP — вместо скачивания по файлам.</p>
       </article>
       <article class="feat">
         <div class="ill" aria-hidden="true">
@@ -361,11 +362,11 @@ h1,h2,p{margin:0}
   <!-- 06 · agreement -->
   <section class="slide" data-k="Согласование">
     <p class="pill a" style="--d:0">Согласование</p>
-    <h1 class="h1 a" style="--d:1">Включаем в операционную<br>эффективность ИЦ</h1>
+    <h1 class="h1 a" style="--d:1">Вектор развития<br>Базы знаний</h1>
     <div class="grid2 a" style="--d:2;margin-top:40px">
       <div class="glass-panel">
         <div class="block-label">Проработка</div>
-        <p class="proposal">Новую Базу знаний ведём как проект повышения операционной эффективности ИЦ.</p>
+        <p class="proposal">Включаем новую Базу знаний как проект повышения операционной эффективности ИЦ.</p>
         <p class="proposal-how">Меньше времени на поиск. Меньше копий в личке. Один вход к файлам и ИИ.</p>
       </div>
       <div class="glass-panel">
