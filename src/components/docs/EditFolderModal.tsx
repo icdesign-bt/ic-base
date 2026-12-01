@@ -130,8 +130,6 @@ export function EditFolderModal({
     (mode === 'group' && Boolean(groupId)) ||
     (mode === 'user' && email.trim().includes('@'));
 
-  const canSubmit = tab === 'settings' ? canSubmitSettings : canSubmitAccess;
-
   const save = () => {
     if (tab === 'settings') {
       if (!canSubmitSettings) return;
