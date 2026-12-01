@@ -68,13 +68,23 @@ export function folderBreadcrumbTrail(folderId: string): FolderBreadcrumbItem[] 
   }
 
   const withoutRoot = chain.filter((f) => f.id !== 'fld-root');
-  const items: FolderBreadcrumbItem[] = [
-    {
-      id: `scope-${folder.scope}`,
-      label: FOLDER_SCOPE_TITLES[folder.scope],
-      to: `/folders/${folder.scope}`,
-    },
-  ];
+  const personal = withoutRoot.some((f) => f.id === MY_FOLDERS_ROOT_ID);
+
+  const items: FolderBreadcrumbItem[] = personal
+    ? [
+        {
+          id: 'scope-my-files',
+          label: 'Мои файлы и папки',
+          to: '/favorites',
+        },
+      ]
+    : [
+        {
+          id: `scope-${folder.scope}`,
+          label: FOLDER_SCOPE_TITLES[folder.scope],
+          to: `/folders/${folder.scope}`,
+        },
+      ];
 
   withoutRoot.forEach((f, index) => {
     const isCurrent = index === withoutRoot.length - 1;

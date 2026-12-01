@@ -120,6 +120,9 @@ export function FavoritesTreeNav({
           <Text as="p" variant="label-sm-bold" className="kb-favorites-tree__section-label">
             Мои папки
           </Text>
+          <Text as="p" variant="body-sm" className="kb-favorites-tree__private-note" role="status">
+            Все файлы внутри этой папки доступны только вам.
+          </Text>
           <ul className="kb-folder-tree__list" aria-label="Мои папки">
             {myFolders.map((folder) => (
               <li key={folder.id} className="kb-folder-tree__node">

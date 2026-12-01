@@ -8276,6 +8276,16 @@ html.is-marquee-selecting * {
   color: var(--text-secondary, #6b7280);
 }
 
+.kb-favorites-tree__private-note {
+  margin: 0 8px 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--warning-main, #c9a227) 45%, var(--app-border));
+  background: color-mix(in srgb, var(--warning-main, #e8c547) 14%, transparent);
+  color: var(--text-primary, #1f2937);
+  line-height: 1.35;
+}
+
 .kb-favorites-tree__create {
   display: flex;
   flex-direction: column;
@@ -8285,10 +8295,6 @@ html.is-marquee-selecting * {
   border-top: 1px solid var(--app-border);
 }
 
-.kb-acl-banner--private {
-  border-color: color-mix(in srgb, var(--warning-main, #c9a227) 45%, var(--app-border));
-  background: color-mix(in srgb, var(--warning-main, #e8c547) 14%, transparent);
-}
 
 /* 8 (row) + 22 (chevron) + 2 (gap) + 2 (link pad) − 1 (border) = ось иконок папок */
 .kb-favorites-tree__create-btn {
@@ -8948,6 +8954,78 @@ html.is-marquee-selecting * {
   background: var(--app-surface, #fff);
   border: 1px solid var(--app-border);
   box-shadow: 0 8px 28px color-mix(in srgb, var(--primary-main, #7c3aed) 8%, transparent);
+}
+
+/* —— Folder settings modal (tabs) —— */
+
+.kb-folder-settings-dialog {
+  max-width: min(720px, calc(100vw - 32px));
+}
+
+.kb-folder-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.kb-folder-settings__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--app-border) 55%, transparent);
+}
+
+.kb-folder-settings__tab {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-secondary, #6b7280);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.kb-folder-settings__tab.is-active {
+  background: var(--app-surface, #fff);
+  color: var(--text-primary, #111);
+  box-shadow: 0 1px 2px color-mix(in srgb, #000 8%, transparent);
+}
+
+.kb-folder-settings__panel {
+  min-height: 280px;
+}
+
+.kb-folder-settings__picker {
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  padding: 8px;
+  background: color-mix(in srgb, var(--app-surface, #fff) 88%, transparent);
+}
+
+.kb-folder-settings__create-link {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--primary-main, #7c3aed);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 6px 4px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.kb-folder-settings__selected {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
 }
 
 /* —— Access settings modal —— */

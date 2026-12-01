@@ -1,3 +1,4 @@
+import { isOwnedFolder } from '@/lib/corpus';
 import type { RoleId } from '@/types/knowledge';
 
 export type NavItem = {
@@ -8,6 +9,11 @@ export type NavItem = {
   /** Если задано — пункт виден только этим ролям. */
   roles?: RoleId[];
 };
+
+function folderIdFromPath(path: string): string | null {
+  const m = path.match(/^\/folder\/([^/]+)/);
+  return m?.[1] ?? null;
+}
 
 export const NAV_ITEMS: NavItem[] = [
   {
@@ -32,7 +38,11 @@ export const NAV_ITEMS: NavItem[] = [
     to: '/favorites',
     label: 'Мои файлы и папки',
     icon: 'Communication/Star',
-    match: (path) => path.startsWith('/favorites'),
+    match: (path) => {
+      if (path.startsWith('/favorites')) return true;
+      const folderId = folderIdFromPath(path);
+      return Boolean(folderId && isOwnedFolder(folderId));
+    },
   },
 ];
 

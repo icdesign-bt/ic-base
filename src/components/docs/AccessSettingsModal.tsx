@@ -89,7 +89,7 @@ export function AccessSettingsModal({ open, target, onClose }: Props) {
       open={open}
       onClose={onClose}
       width="md"
-      title="Настройки доступа"
+      title="Настройки"
       icon={false}
       secondaryButtonLabel="Отмена"
       onSecondaryButton={onClose}

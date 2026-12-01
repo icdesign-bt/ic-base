@@ -297,9 +297,9 @@ export function PreviewDrawer() {
                   color="neutral"
                   startIcon={<Icon path="System Devices/GearSix" size={18} weight="regular" />}
                   onClick={() => setAccessModalOpen(true)}
-                  aria-label="Настройки доступа"
+                  aria-label="Настройки"
                 >
-                  <span className="kb-preview__access-label">Настройки доступа</span>
+                  <span className="kb-preview__access-label">Настройки</span>
                 </Button>
               ) : null}
             </div>

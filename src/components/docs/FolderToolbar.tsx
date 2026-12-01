@@ -1,6 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Button, Icon, IconButton } from 'ic-kit';
-import { AccessSettingsModal } from '@/components/docs/AccessSettingsModal';
 import { FolderPlusIcon } from '@/components/icons/FolderPlusIcon';
 import { FolderSearch } from '@/components/docs/FolderSearch';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -17,6 +16,7 @@ type Props = {
   onUpload: () => void;
   onCreate: () => void;
   onDownloadFolderArchive: () => void;
+  onSettings?: () => void;
   filtersSlot?: ReactNode;
   treeToggle?: ReactNode;
 };
@@ -26,14 +26,14 @@ export function FolderToolbar({
   onUpload,
   onCreate,
   onDownloadFolderArchive,
+  onSettings,
   filtersSlot,
   treeToggle,
 }: Props) {
   const { role } = useApp();
   const iconOnly = useMediaQuery('(max-width: 720px)');
   const canManage = canManageFolder(folder, role);
-  const showAccess = canEditAccess(role) && canManage;
-  const [accessOpen, setAccessOpen] = useState(false);
+  const showSettings = Boolean(onSettings) && canEditAccess(role) && canManage;
   const createLabel = folderCreateActionLabel(folder);
 
   return (
@@ -90,16 +90,16 @@ export function FolderToolbar({
         )
       ) : null}
 
-      {showAccess ? (
+      {showSettings ? (
         iconOnly ? (
           <IconButton
             className="kb-folder-toolbar__icon-btn"
-            aria-label="Настройки доступа"
+            aria-label="Настройки"
             size="md"
             color="neutral"
             variant="outlined"
             icon={<Icon path="System Devices/GearSix" size={18} weight="regular" />}
-            onClick={() => setAccessOpen(true)}
+            onClick={onSettings}
           />
         ) : (
           <Button
@@ -108,9 +108,9 @@ export function FolderToolbar({
             color="neutral"
             variant="outlined"
             startIcon={<Icon path="System Devices/GearSix" size={18} weight="regular" />}
-            onClick={() => setAccessOpen(true)}
+            onClick={onSettings}
           >
-            <span className="kb-folder-toolbar__label">Настройки доступа</span>
+            <span className="kb-folder-toolbar__label">Настройки</span>
           </Button>
         )
       ) : null}
@@ -137,12 +137,6 @@ export function FolderToolbar({
           <span className="kb-folder-toolbar__label">Скачать архивом</span>
         </Button>
       )}
-
-      <AccessSettingsModal
-        open={accessOpen}
-        target={{ kind: 'folder', id: folder.id, title: folder.name }}
-        onClose={() => setAccessOpen(false)}
-      />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon, IconButton, Text } from 'ic-kit';
 import { getFolder, listChildFoldersForRole } from '@/lib/corpus';
+import { MY_FOLDERS_ROOT_ID } from '@/mocks/folders';
 import { useApp } from '@/state/AppContext';
 import type { Folder } from '@/types/knowledge';
 
@@ -160,6 +161,11 @@ export function FolderTreeNav({
           />
         ) : null}
       </div>
+      {root.id === MY_FOLDERS_ROOT_ID ? (
+        <Text as="p" variant="body-sm" className="kb-favorites-tree__private-note" role="status">
+          Все файлы внутри этой папки доступны только вам.
+        </Text>
+      ) : null}
       <ul className="kb-folder-tree__list">
         {children.map((child) => (
           <TreeNode

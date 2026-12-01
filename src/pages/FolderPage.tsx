@@ -24,7 +24,6 @@ import {
   getDocument,
   getFolder,
   hiddenInFolderCounts,
-  isOwnedFolder,
   listChildFoldersForRole,
   listDocumentsForRole,
 } from '@/lib/corpus';
@@ -65,6 +64,7 @@ export function FolderPage({ uploadOpen = false }: Props) {
   const [wizardOpen, setWizardOpen] = useState(uploadOpen);
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [editTab, setEditTab] = useState<'settings' | 'access'>('settings');
   const [treeOpen, setTreeOpen] = useState(false);
   const [showAllFolders, setShowAllFolders] = useState(false);
   const [folderCols, setFolderCols] = useState(4);
@@ -172,7 +172,6 @@ export function FolderPage({ uploadOpen = false }: Props) {
   const createMode: CreateFolderMode =
     folderCreateActionLabel(folder) === 'Создать раздел' ? 'section' : 'folder';
   const canManage = canManageFolder(folder, role);
-  const privateFolder = isOwnedFolder(folder.id);
   const hidden = hiddenInFolderCounts(folder.id, role);
   const hiddenTotal = hidden.hiddenFiles + hidden.hiddenFolders;
 
@@ -199,23 +198,19 @@ export function FolderPage({ uploadOpen = false }: Props) {
             {canManage ? (
               <IconButton
                 className="kb-folder-toolbar__icon-btn kb-page__title-edit"
-                aria-label="Редактировать папку"
+                aria-label="Настройки папки"
                 size="md"
                 color="neutral"
                 variant="text"
                 icon={<Icon path="Design/PencilSimple" size={18} weight="regular" />}
-                onClick={() => setEditOpen(true)}
+                onClick={() => {
+                  setEditTab('settings');
+                  setEditOpen(true);
+                }}
               />
             ) : null}
           </span>
         </Text>
-        {privateFolder ? (
-          <div className="kb-acl-banner kb-acl-banner--private" role="status">
-            <Text as="p" variant="body-sm">
-              Все файлы внутри этой папки доступны только вам.
-            </Text>
-          </div>
-        ) : null}
         {hiddenTotal > 0 ? (
           <div className="kb-acl-banner" role="status">
             <Text as="p" variant="body-sm">
@@ -238,6 +233,10 @@ export function FolderPage({ uploadOpen = false }: Props) {
           folder={folder}
           onUpload={openUpload}
           onCreate={() => setCreateOpen(true)}
+          onSettings={() => {
+            setEditTab('settings');
+            setEditOpen(true);
+          }}
           onDownloadFolderArchive={() => {
             const n = Math.max(1, docs.length + childFolders.length);
             setArchiveJob({ fileName: `${folder.name}.zip`, count: n });
@@ -450,6 +449,7 @@ export function FolderPage({ uploadOpen = false }: Props) {
       <EditFolderModal
         open={editOpen}
         folder={folder}
+        initialTab={editTab}
         onClose={() => setEditOpen(false)}
         onSaved={() => {
           /* corpusRevision already bumped — title/breadcrumbs refresh */

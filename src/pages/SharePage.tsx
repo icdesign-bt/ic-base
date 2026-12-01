@@ -219,7 +219,7 @@ export function SharePage() {
                 startIcon={<Icon path="System Devices/GearSix" size={18} weight="regular" />}
                 onClick={() => setAccessOpen(true)}
               >
-                Настройки доступа
+                Настройки
               </Button>
             ) : null}
           </div>
