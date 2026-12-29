@@ -28,7 +28,7 @@ DECKS = {
     "update": {
         "html": ROOT / "docs/pitch/БЗ-2.0-update.html",
         "pdf": ROOT / "docs/pitch/БЗ-2.0-update.pdf",
-        "slides": 6,
+        "slides": 7,
     },
 }
 

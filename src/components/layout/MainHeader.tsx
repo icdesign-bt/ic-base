@@ -166,7 +166,12 @@ export function MainHeader() {
       </div>
 
       <div className="kb-header__left">
-        <Link ref={brandRef} className="kb-header__brand" to="/" aria-label="База знаний — на главную">
+        <Link
+          ref={brandRef}
+          className="kb-header__brand"
+          to="/"
+          aria-label="База знаний — на главную"
+        >
           <KbLogo />
         </Link>
       </div>

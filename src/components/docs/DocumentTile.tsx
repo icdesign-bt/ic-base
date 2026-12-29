@@ -2,6 +2,7 @@ import type { ChangeEvent, MouseEvent } from 'react';
 import { Checkbox, Text } from 'ic-kit';
 import { FavoriteStar } from '@/components/docs/FavoriteStar';
 import { FileTypeGlyph } from '@/components/docs/FileTypeGlyph';
+import { SearchHighlight } from '@/components/docs/SearchHighlight';
 import { filePreviewSrc } from '@/lib/filePreview';
 import { formatDocDate } from '@/lib/format';
 import { useApp } from '@/state/AppContext';
@@ -18,6 +19,8 @@ type Props = {
   selectable?: boolean;
   selected?: boolean;
   onToggleSelect?: (id: string, event: MouseEvent | ChangeEvent) => void;
+  /** Подсветить совпадения поискового запроса в названии. */
+  highlightQuery?: string;
 };
 
 export function DocumentTile({
@@ -27,6 +30,7 @@ export function DocumentTile({
   selectable,
   selected,
   onToggleSelect,
+  highlightQuery,
 }: Props) {
   const { openPreview, isDocFavorite, toggleDocFavorite } = useApp();
   const fav = isDocFavorite(doc.id);
@@ -85,7 +89,7 @@ export function DocumentTile({
                 className="kb-file-card__title"
                 title={doc.title}
               >
-                {doc.title}
+                <SearchHighlight text={doc.title} query={highlightQuery} />
               </Text>
               <Text as="span" variant="body-sm" color="secondary" className="kb-file-card__meta">
                 {formatDocDate(doc.updatedAt)}

@@ -1595,6 +1595,77 @@ html {
   min-width: 0;
 }
 
+.kb-landing--catalog {
+  justify-content: flex-start;
+  min-height: 0;
+  padding-top: 8px;
+  padding-bottom: 24px;
+}
+
+.kb-landing--catalog > .kb-landing-search__frequent,
+.kb-landing--catalog > .kb-landing__center {
+  max-width: 1040px;
+}
+
+.kb-frequent-card--product {
+  padding: 10px 12px;
+  align-items: center;
+}
+
+.kb-frequent-card--product .kb-frequent-card__title {
+  display: block;
+  min-height: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  -webkit-line-clamp: unset;
+  -webkit-box-orient: unset;
+}
+
+.kb-frequent-card--product .kb-frequent-card__text {
+  gap: 1px;
+}
+
+.kb-product-card__logo {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-text, #1a1a1f) 8%, transparent);
+}
+
+.kb-product-card__logo img {
+  display: block;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.kb-product-preview .kb-frequent-preview__track {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow: visible;
+}
+
+@media (max-width: 1100px) {
+  .kb-product-preview .kb-frequent-preview__track {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.kb-product-preview .kb-frequent-preview__item {
+  flex: none;
+}
+
+.kb-product-preview .kb-frequent-preview__dots,
+.kb-product-preview .kb-show-all {
+  display: none;
+}
+
 .kb-file-glyph {
   box-sizing: border-box;
   flex-shrink: 0;
@@ -2564,6 +2635,20 @@ html {
 
 .kb-file-card__name {
   font-weight: inherit;
+}
+
+.kb-search-mark {
+  background: #ffe566;
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+[data-theme='dark'] .kb-search-mark {
+  background: #c9a227;
+  color: #1a1a1f;
 }
 
 .kb-file-card__facts {
@@ -6958,6 +7043,17 @@ button.kb-zip-tree__main {
 
   .kb-frequent-preview .kb-show-all {
     align-self: center;
+  }
+
+  .kb-product-preview .kb-frequent-preview__track {
+    display: grid;
+    grid-template-columns: 1fr;
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+
+  .kb-product-preview .kb-frequent-preview__item {
+    flex: none;
   }
 
   .kb-frequent-row--wrap {

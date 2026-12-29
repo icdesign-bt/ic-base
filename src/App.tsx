@@ -24,6 +24,7 @@ export default function App() {
         <Route element={<LandingShell />}>
           <Route index element={<LandingPage />} />
         </Route>
+        <Route path="knowledge" element={<Navigate to="/" replace />} />
 
         <Route element={<AppShell />}>
           <Route path="dashboard" element={<DashboardPage />} />

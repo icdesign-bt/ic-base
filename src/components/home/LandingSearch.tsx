@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { FrequentPreview } from '@/components/home/FrequentPreview';
 import { KbSearchBar } from '@/components/home/KbSearchBar';
+import { ProductPreview } from '@/components/home/ProductPreview';
 import {
   folderStatsForRole,
   frequentItemsForRole,
   getDocument,
   type FrequentEntry,
 } from '@/lib/corpus';
+import { ICPASS_PRODUCTS } from '@/mocks/icpass';
 import { useApp } from '@/state/AppContext';
 
 /** Поиск на лендинге. */
@@ -20,8 +22,12 @@ export function LandingSearch() {
 
 type LandingTab = 'favorites' | 'popular';
 
+type LandingFrequentProps = {
+  popular?: 'files' | 'products';
+};
+
 /** Избранное / Популярные — переключаемые табы, сетка по 4. */
-export function LandingFrequent() {
+export function LandingFrequent({ popular = 'files' }: LandingFrequentProps) {
   const { role, favoriteDocIds, favoriteFolderIds } = useApp();
   const frequent = useMemo(() => frequentItemsForRole(role), [role]);
 
@@ -38,7 +44,9 @@ export function LandingFrequent() {
   }, [favoriteDocIds, favoriteFolderIds, role]);
 
   const hasFavorites = favoriteItems.length > 0;
-  const [tab, setTab] = useState<LandingTab>(hasFavorites ? 'favorites' : 'popular');
+  const [tab, setTab] = useState<LandingTab>(
+    popular === 'products' ? 'popular' : hasFavorites ? 'favorites' : 'popular',
+  );
 
   useEffect(() => {
     if (!hasFavorites && tab === 'favorites') setTab('popular');
@@ -53,8 +61,22 @@ export function LandingFrequent() {
       : 'Пока нет часто используемых';
 
   return (
-    <section className="kb-landing-search__frequent" aria-label="Избранное и популярные">
+    <section
+      className="kb-landing-search__frequent"
+      aria-label={popular === 'products' ? 'Продукты ИЦ и избранное' : 'Популярные и избранное'}
+    >
       <div className="kb-landing-freq-tabs" role="tablist" aria-label="Разделы">
+        <button
+          type="button"
+          role="tab"
+          id="landing-tab-popular"
+          aria-selected={active === 'popular'}
+          aria-controls="landing-tab-panel"
+          className={`kb-landing-freq-tabs__tab${active === 'popular' ? ' is-active' : ''}`}
+          onClick={() => setTab('popular')}
+        >
+          {popular === 'products' ? 'Продукты ИЦ' : 'Популярные'}
+        </button>
         {hasFavorites ? (
           <button
             type="button"
@@ -68,17 +90,6 @@ export function LandingFrequent() {
             Избранное
           </button>
         ) : null}
-        <button
-          type="button"
-          role="tab"
-          id="landing-tab-popular"
-          aria-selected={active === 'popular'}
-          aria-controls="landing-tab-panel"
-          className={`kb-landing-freq-tabs__tab${active === 'popular' ? ' is-active' : ''}`}
-          onClick={() => setTab('popular')}
-        >
-          Популярные
-        </button>
       </div>
       <div
         id="landing-tab-panel"
@@ -87,12 +98,16 @@ export function LandingFrequent() {
           active === 'favorites' ? 'landing-tab-favorites' : 'landing-tab-popular'
         }
       >
-        <FrequentPreview
-          key={active}
-          items={items}
-          showAllTo={showAllTo}
-          emptyLabel={emptyLabel}
-        />
+        {popular === 'products' && active === 'popular' ? (
+          <ProductPreview items={ICPASS_PRODUCTS} />
+        ) : (
+          <FrequentPreview
+            key={active}
+            items={items}
+            showAllTo={showAllTo}
+            emptyLabel={emptyLabel}
+          />
+        )}
       </div>
     </section>
   );

@@ -2,6 +2,7 @@ import type { ChangeEvent, MouseEvent } from 'react';
 import { Checkbox, Text } from 'ic-kit';
 import { FavoriteStar } from '@/components/docs/FavoriteStar';
 import { FileTypeGlyph } from '@/components/docs/FileTypeGlyph';
+import { SearchHighlight } from '@/components/docs/SearchHighlight';
 import {
   fileTypeExtension,
   formatDownloadCount,
@@ -20,6 +21,8 @@ type Props = {
   selectable?: boolean;
   selected?: boolean;
   onToggleSelect?: (id: string, event: MouseEvent | ChangeEvent) => void;
+  /** Подсветить совпадения поискового запроса в названии. */
+  highlightQuery?: string;
 };
 
 export function DocumentFileCard({
@@ -29,6 +32,7 @@ export function DocumentFileCard({
   selectable,
   selected,
   onToggleSelect,
+  highlightQuery,
 }: Props) {
   const { openPreview, isDocFavorite, toggleDocFavorite } = useApp();
   const fav = isDocFavorite(doc.id);
@@ -68,7 +72,9 @@ export function DocumentFileCard({
         <FileTypeGlyph fileType={doc.fileType} />
         <span className="kb-file-card__text">
           <Text as="span" variant="label-md-bold" className="kb-file-card__title">
-            <span className="kb-file-card__name">{doc.title}</span>
+            <span className="kb-file-card__name">
+              <SearchHighlight text={doc.title} query={highlightQuery} />
+            </span>
             <span className="kb-file-card__facts">
               {' '}
               · {fileTypeExtension(doc.fileType)} · {doc.sizeLabel}

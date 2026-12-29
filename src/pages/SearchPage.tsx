@@ -446,6 +446,7 @@ export function SearchPage() {
                           selectable
                           selected={selectedDocIds.includes(doc.id)}
                           onToggleSelect={toggleDoc}
+                          highlightQuery={q}
                         />
                       </Tooltip>
                     </div>
@@ -462,6 +463,7 @@ export function SearchPage() {
                           selectable
                           selected={selectedDocIds.includes(doc.id)}
                           onToggleSelect={toggleDoc}
+                          highlightQuery={q}
                         />
                       </Tooltip>
                     </div>
