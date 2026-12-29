@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Text } from 'ic-kit';
+import { FavoriteStar } from '@/components/docs/FavoriteStar';
 import { publicAsset } from '@/lib/publicAsset';
 import type { IcpassProduct } from '@/mocks/icpass';
 import { useApp } from '@/state/AppContext';
@@ -9,7 +10,8 @@ type Props = {
 };
 
 export function ProductTile({ product }: Props) {
-  const { showToast } = useApp();
+  const { showToast, isProductFavorite, toggleProductFavorite } = useApp();
+  const fav = isProductFavorite(product.id);
 
   const inner = (
     <>
@@ -31,21 +33,26 @@ export function ProductTile({ product }: Props) {
     </>
   );
 
-  if (product.href) {
-    return (
-      <Link className="kb-frequent-card kb-frequent-card--product" to={product.href}>
-        {inner}
-      </Link>
-    );
-  }
-
   return (
-    <button
-      type="button"
-      className="kb-frequent-card kb-frequent-card--product"
-      onClick={() => showToast(`«${product.name}» пока открывается в моке портала`)}
-    >
-      {inner}
-    </button>
+    <div className={`kb-frequent-card kb-frequent-card--product${fav ? ' is-favorite' : ''}`}>
+      {product.href ? (
+        <Link className="kb-product-card__hit" to={product.href}>
+          {inner}
+        </Link>
+      ) : (
+        <button
+          type="button"
+          className="kb-product-card__hit"
+          onClick={() => showToast(`«${product.name}» пока открывается в моке портала`)}
+        >
+          {inner}
+        </button>
+      )}
+      <FavoriteStar
+        active={fav}
+        label={fav ? 'Убрать из избранного' : 'Добавить в избранное'}
+        onToggle={() => toggleProductFavorite(product.id)}
+      />
+    </div>
   );
 }

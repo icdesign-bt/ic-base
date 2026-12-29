@@ -16,6 +16,7 @@ import type { Document, RoleId } from '@/types/knowledge';
 
 const FAV_DOCS_KEY = 'ic-base-fav-docs';
 const FAV_FOLDERS_KEY = 'ic-base-fav-folders';
+const FAV_PRODUCTS_KEY = 'ic-base-fav-products';
 const FAV_COLLECTIONS_KEY = 'ic-base-fav-collections';
 
 export type FavoriteCollection = {
@@ -102,11 +103,14 @@ type AppContextValue = {
   resetRecentAssistantChats: () => void;
   favoriteDocIds: string[];
   favoriteFolderIds: string[];
+  favoriteProductIds: string[];
   favoriteCollections: FavoriteCollection[];
   isDocFavorite: (id: string) => boolean;
   isFolderFavorite: (id: string) => boolean;
+  isProductFavorite: (id: string) => boolean;
   toggleDocFavorite: (id: string) => void;
   toggleFolderFavorite: (id: string) => void;
+  toggleProductFavorite: (id: string) => void;
   createFavoriteCollection: (name: string) => FavoriteCollection;
   deleteFavoriteCollection: (id: string) => void;
   addDocToFavoriteCollection: (collectionId: string, docId: string) => void;
@@ -144,6 +148,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [favoriteDocIds, setFavoriteDocIds] = useState<string[]>(() => readIds(FAV_DOCS_KEY));
   const [favoriteFolderIds, setFavoriteFolderIds] = useState<string[]>(() =>
     readIds(FAV_FOLDERS_KEY),
+  );
+  const [favoriteProductIds, setFavoriteProductIds] = useState<string[]>(() =>
+    readIds(FAV_PRODUCTS_KEY),
   );
   const [favoriteCollections, setFavoriteCollections] = useState<FavoriteCollection[]>(() =>
     readCollections(FAV_COLLECTIONS_KEY),
@@ -235,6 +242,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (id: string) => favoriteFolderIds.includes(id),
     [favoriteFolderIds],
   );
+  const isProductFavorite = useCallback(
+    (id: string) => favoriteProductIds.includes(id),
+    [favoriteProductIds],
+  );
 
   const toggleDocFavorite = useCallback((id: string) => {
     setFavoriteDocIds((prev) => {
@@ -248,6 +259,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setFavoriteFolderIds((prev) => {
       const next = prev.includes(id) ? prev.filter((x) => x !== id) : [id, ...prev];
       writeIds(FAV_FOLDERS_KEY, next);
+      return next;
+    });
+  }, []);
+
+  const toggleProductFavorite = useCallback((id: string) => {
+    setFavoriteProductIds((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [id, ...prev];
+      writeIds(FAV_PRODUCTS_KEY, next);
       return next;
     });
   }, []);
@@ -321,11 +340,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       resetRecentAssistantChats,
       favoriteDocIds,
       favoriteFolderIds,
+      favoriteProductIds,
       favoriteCollections,
       isDocFavorite,
       isFolderFavorite,
+      isProductFavorite,
       toggleDocFavorite,
       toggleFolderFavorite,
+      toggleProductFavorite,
       createFavoriteCollection,
       deleteFavoriteCollection,
       addDocToFavoriteCollection,
@@ -352,11 +374,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       resetRecentAssistantChats,
       favoriteDocIds,
       favoriteFolderIds,
+      favoriteProductIds,
       favoriteCollections,
       isDocFavorite,
       isFolderFavorite,
+      isProductFavorite,
       toggleDocFavorite,
       toggleFolderFavorite,
+      toggleProductFavorite,
       createFavoriteCollection,
       deleteFavoriteCollection,
       addDocToFavoriteCollection,

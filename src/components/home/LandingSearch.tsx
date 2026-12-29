@@ -28,8 +28,9 @@ type LandingFrequentProps = {
 
 /** Избранное / Популярные — переключаемые табы, сетка по 4. */
 export function LandingFrequent({ popular = 'files' }: LandingFrequentProps) {
-  const { role, favoriteDocIds, favoriteFolderIds } = useApp();
+  const { role, favoriteDocIds, favoriteFolderIds, favoriteProductIds } = useApp();
   const frequent = useMemo(() => frequentItemsForRole(role), [role]);
+  const productsMode = popular === 'products';
 
   const favoriteItems = useMemo(() => {
     const folders: FrequentEntry[] = favoriteFolderIds
@@ -43,14 +44,21 @@ export function LandingFrequent({ popular = 'files' }: LandingFrequentProps) {
     return [...folders, ...docs];
   }, [favoriteDocIds, favoriteFolderIds, role]);
 
-  const hasFavorites = favoriteItems.length > 0;
+  const favoriteProducts = useMemo(() => {
+    const byId = new Map(ICPASS_PRODUCTS.map((product) => [product.id, product]));
+    return favoriteProductIds
+      .map((id) => byId.get(id))
+      .filter((product): product is NonNullable<typeof product> => Boolean(product));
+  }, [favoriteProductIds]);
+
+  const hasFavorites = productsMode ? true : favoriteItems.length > 0;
   const [tab, setTab] = useState<LandingTab>(
-    popular === 'products' ? 'popular' : hasFavorites ? 'favorites' : 'popular',
+    productsMode ? 'popular' : hasFavorites ? 'favorites' : 'popular',
   );
 
   useEffect(() => {
-    if (!hasFavorites && tab === 'favorites') setTab('popular');
-  }, [hasFavorites, tab]);
+    if (!productsMode && !hasFavorites && tab === 'favorites') setTab('popular');
+  }, [hasFavorites, productsMode, tab]);
 
   const active: LandingTab = hasFavorites ? tab : 'popular';
   const items = active === 'favorites' ? favoriteItems : frequent;
@@ -98,8 +106,13 @@ export function LandingFrequent({ popular = 'files' }: LandingFrequentProps) {
           active === 'favorites' ? 'landing-tab-favorites' : 'landing-tab-popular'
         }
       >
-        {popular === 'products' && active === 'popular' ? (
+        {productsMode && active === 'popular' ? (
           <ProductPreview items={ICPASS_PRODUCTS} />
+        ) : productsMode ? (
+          <ProductPreview
+            items={favoriteProducts}
+            emptyLabel="Пока пусто — добавьте продукты звёздочкой"
+          />
         ) : (
           <FrequentPreview
             key={active}

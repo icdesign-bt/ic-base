@@ -4,14 +4,15 @@ import type { IcpassProduct } from '@/mocks/icpass';
 
 type Props = {
   items: IcpassProduct[];
+  emptyLabel?: string;
 };
 
-/** Все продукты ИЦ в сетке плиток. */
-export function ProductPreview({ items }: Props) {
+/** Продукты ИЦ в сетке плиток. */
+export function ProductPreview({ items, emptyLabel = 'Пока нет продуктов' }: Props) {
   if (items.length === 0) {
     return (
       <Text as="p" variant="body-md" color="secondary">
-        Пока нет продуктов
+        {emptyLabel}
       </Text>
     );
   }

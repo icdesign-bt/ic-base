@@ -1608,8 +1608,25 @@ html {
 }
 
 .kb-frequent-card--product {
-  padding: 10px 12px;
+  padding: 0;
   align-items: center;
+  cursor: default;
+}
+
+.kb-product-card__hit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 62px;
+  padding: 10px 36px 10px 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  font: inherit;
 }
 
 .kb-frequent-card--product .kb-frequent-card__title {
